@@ -19,6 +19,7 @@
 // `<app data>/test-logs/desktop_<date>.jsonl` (measurements without a visible window).
 import { isTauri } from '../core/nowplaying/NowPlaying';
 import { liveQuality } from '../stage/qualityState';
+import { surface } from '../layers/shared/surface';
 import {
   DEFAULT_SHELL_SETTINGS, DESKTOP, WINDOW_STATE, coverBand, desktopCalm, idleWanted, parked, parseRenderMode, renderMode, wallpaperPresent,
   type CoverBand, type DesktopState, type LoginItem, type RenderMode, type ShellSettings,
@@ -232,6 +233,7 @@ class DesktopShell {
     this.updateIdle();
     this.band = this.state.surface === 'wallpaper' && this.state.shown ? coverBand(this.state.coverage, this.band) : 0;
     this.mode = this.forced ?? renderMode(this.state, this.playing, this.band, this.idleRun());
+    surface.onDesktop = this.onDesktop;
     if (typeof document !== 'undefined') document.documentElement.classList.toggle('on-desktop', this.onDesktop);
     // (parked: the cap stays as it was — the last frames before a stop are not drawn at full size again)
     if (!parked(this.mode)) this.hooks.quality?.setCap(this.mode === 'low' ? DESKTOP.lowLevel : null);

@@ -27,6 +27,7 @@ import { liveComfort } from '../../stage/comfort';
 import { liveFlash } from '../../director/flashGovernor';
 import type { EngineStyle } from '../../plan/profile';
 import { songArc, type ArcStage } from '../../plan/arc';
+import { surface } from '../shared/surface';
 
 /** bloom works on a picture about this tall at full quality (a blur does not need Retina pixels) */
 const BLOOM_BASE_HEIGHT = 1000;
@@ -184,8 +185,11 @@ export class PostFX implements Layer {
       scanlines: fx.scanlines, scanlineSize: fx.scanlineSize * pr, leak: fx.leak, leakColor: fx.leakColor, leakAngle: fx.leakAngle,
       halftone: fx.halftone, halftoneSize: fx.halftoneSize * pr, paper: fx.paper,
     });
-    // grain keeps moving in wall-clock time (also while paused: film never freezes)
-    this.finish.setFinish(fx.vignette, fx.flash, fx.grain, fx.grainSize * ctx.viewport.pixelRatio, wallNow() / 1000, fx.bars);
+    // grain keeps moving in wall-clock time (also while paused: film never freezes).
+    // No cinema bars on the desktop: the top one hides under the menu bar and the bottom one
+    // reads as a black strip across the wallpaper.
+    const bars = surface.onDesktop ? 0 : fx.bars;
+    this.finish.setFinish(fx.vignette, fx.flash, fx.grain, fx.grainSize * ctx.viewport.pixelRatio, wallNow() / 1000, bars);
     if (import.meta.env?.DEV) {
       const c = this.timeline.current;
       visualInfo.look = `look ${look.locked ? LOOKS[look.id].label : 'nötr (mood not settled)'}`
