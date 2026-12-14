@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Versecut — your music, edited live</title>
+<meta name="description" content="A free Mac and Windows app that turns the song playing in Apple Music or Spotify into a live lyric edit.">
+<meta property="og:title" content="Versecut — your music, edited live">
+<meta property="og:description" content="A free app that turns the song you play into a live lyric edit.">
+<meta property="og:image" content="https://emirberk04.github.io/versecut/media/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0d0c0b">
+<link rel="icon" href="media/icon.svg">
+<link rel="preload" href="fonts/InstrumentSerif-Italic.ttf" as="font" crossorigin>
+<link rel="preload" href="fonts/LeagueGothic-Regular.ttf" as="font" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ───────────── 1 · NIGHT: the page plays an edit ───────────── -->
+<header class="night" id="top">
+  <div class="bar bar-top">
+    <a class="mark" href="./"><img src="media/icon.svg" alt=""><span>VERSECUT</span></a>
+    <span class="hud" id="hud-now"><i class="rec"></i> <span data-t="now">NOW PLAYING</span> — Demo Song · Synthetic</span>
+    <button class="hud lang" id="lang" aria-label="Language">TR</button>
+  </div>
+
+  <h1 class="sr" data-t="h1">Versecut — your music, edited live</h1>
+
+  <div class="stage" id="stage" aria-hidden="true">
+    <div class="line" id="line"></div>
+  </div>
+
+  <div class="bar bar-bottom">
+    <span class="hud" id="tc">00:00.0</span>
+    <span class="hud beats" id="beats"><i></i><i></i><i></i><i></i></span>
+    <span class="hud">120.0 BPM · A MIN</span>
+  </div>
+
+  <div class="intro">
+    <p class="lede" data-t="lede">Play a song in Apple Music or Spotify. Versecut cuts it into a full-screen lyric edit while it plays: words on the beat, a camera that moves with the singer, colours that come from the song.</p>
+    <div class="get">
+      <a class="ticket" id="dl" href="#">
+        <span class="arrow">↓</span>
+        <span class="tk">
+          <span class="tk-main" id="dl-main">Download for Mac</span>
+          <span class="tk-sub" id="dl-sub">FREE · v0.1.0 · 72 MB · macOS 12+</span>
+        </span>
+      </a>
+      <a class="alt" id="dl-alt" href="#">Windows →</a>
+      <p class="phone" id="phone" data-t="phone" hidden>Versecut runs on a Mac or Windows computer. Open this page there to download it.</p>
+    </div>
+  </div>
+</header>
+
+<!-- ───────────── 2 · PRINT: cue sheet on riso paper ───────────── -->
+<section class="print">
+  <div class="print-head">
+    <p class="kicker" data-t="k2">No. 02 — How a line is cut</p>
+    <h2 class="riso" data-t="h2">An edit,<br>not a template.</h2>
+  </div>
+  <div class="print-body">
+    <figure class="frame">
+      <img src="media/hero.webp" alt="One demo song drawn in five styles" loading="lazy">
+      <figcaption><span>REEL 1</span><span data-t="cap">one invented song · five looks · drawn live</span><span>35 MM</span></figcaption>
+    </figure>
+    <div class="cues">
+      <p class="cues-title" data-t="cuesT">Cue sheet, chorus 1</p>
+      <ol class="cue">
+        <li><time>00:44.2</time><b lang="en">we are</b><span data-t="c1">rise from below, half a beat</span></li>
+        <li><time>00:44.9</time><b lang="en" class="hero-w">burning</b><span data-t="c2">hero word · drops in huge, settles · zoom punch</span></li>
+        <li><time>00:45.6</time><b lang="en">through the night</b><span data-t="c3">small caps under the hero</span></li>
+        <li><time>00:46.0</time><b lang="en">♪</b><span data-t="c4">chorus: palette warms, embers start to rise</span></li>
+        <li><time>00:48.1</time><b lang="en">hearts</b><span data-t="c5">a hand-drawn circle finds the word</span></li>
+        <li><time>00:49.3</time><b lang="en">hold on tight</b><span data-t="c6">“tight” is held — letters open up as it lasts</span></li>
+      </ol>
+      <p class="note" data-t="note">No AI, no video files. Rules taken from real title designers and editors, applied live to the song you are playing.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── 3 · TOTALITY: the record ───────────── -->
+<section class="record">
+  <div class="sun" aria-hidden="true"></div>
+  <p class="kicker" data-t="k3">No. 03 — What's on the record</p>
+  <div class="sides">
+    <div class="side">
+      <h3 data-t="sideA">Side A · The song</h3>
+      <ol class="tracks" id="sideA"></ol>
+    </div>
+    <div class="side">
+      <h3 data-t="sideB">Side B · Your desk</h3>
+      <ol class="tracks" id="sideB"></ol>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────── 4 · SLEEVES: style packs ───────────── -->
+<section class="sleeves">
+  <div class="sleeves-head">
+    <p class="kicker" data-t="k4">No. 04 — Forty-five sleeves</p>
+    <h2><span class="g" data-t="h4a">Pick a look,</span> <em data-t="h4b">or let the song choose.</em></h2>
+  </div>
+  <div class="shelf" id="shelf"></div>
+  <p class="shelf-hint" data-t="hint">← scroll →</p>
+</section>
+
+<!-- ───────────── 5 · CONCRETE: install ───────────── -->
+<section class="concrete" id="install">
+  <div class="c-head">
+    <h2 class="huge" data-t="h5">Install</h2>
+    <p class="c-lede" data-t="l5">Versecut is free and not sold in a store, so your computer asks once if you trust it. Here is exactly what to click.</p>
+  </div>
+  <div class="cols">
+    <div class="col" id="col-mac"><h3 lang="en">macOS</h3><ol class="steps" id="steps-mac"></ol></div>
+    <div class="col" id="col-win"><h3 lang="en">Windows</h3><ol class="steps" id="steps-win"></ol></div>
+  </div>
+  <p class="why" data-t="why">Why the warning? Signing an app costs a yearly fee, and Versecut is a free, open-source project. The full source code is public: anyone can read what it does.</p>
+
+  <div class="fine">
+    <h3 data-t="faqH">Fine print</h3>
+    <dl id="faq"></dl>
+  </div>
+</section>
+
+<!-- ───────────── 6 · END CREDITS ───────────── -->
+<footer class="credits">
+  <a class="again" href="#top" id="dl2" data-t="again">Download it ↑</a>
+  <div class="roll">
+    <p><span data-t="r1">Lyrics</span><b lang="en">LRCLIB</b></p>
+    <p><span data-t="r2">Type</span><b lang="en">Instrument Serif · League Gothic · Departure Mono · Fraunces · Shrikhand · Anton</b></p>
+    <p><span data-t="r3">Built with</span><b lang="en">Tauri · three.js · troika · GSAP · Rough.js</b></p>
+    <p><span data-t="r4">Licence</span><b data-t="r4b">MIT — free, open source</b></p>
+    <p><span data-t="r5">Source</span><b lang="en"><a href="https://github.com/emirberk04/versecut">github.com/emirberk04/versecut</a></b></p>
+    <p><span data-t="r6">Problems</span><b lang="en"><a href="https://github.com/emirberk04/versecut/issues" data-t="r6b">open an issue</a></b></p>
+  </div>
+  <div class="word" aria-hidden="true">VERSECUT</div>
+</footer>
+
+<script src="site.js"></script>
+</body>
+</html>
