@@ -1,0 +1,60 @@
+[package]
+name = "app"
+version = "0.1.0"
+description = "A Tauri App"
+authors = ["you"]
+license = ""
+repository = ""
+edition = "2024"
+rust-version = "1.92"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[lib]
+name = "app_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.8.0", features = [] }
+# already in the tree (a build dependency of other crates); compiles native/audio_tap.m
+cc = "1"
+
+[dependencies]
+serde_json = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+log = "0.4"
+# tray-icon: the menu-bar item (tray.rs); the crate is tauri's own optional dependency
+tauri = { version = "2.13.0", features = ["tray-icon"] }
+tauri-plugin-log = "2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# already in the tree through tauri; used for the standard About panel
+objc2 = "0.6"
+
+[target.'cfg(windows)'.dependencies]
+# already in the tree through wry: the WebView2 controller (visibility while on the desktop)
+webview2-com = "0.39"
+# already in the tree through tauri (wry / tao); the Windows ports of now playing, audio, desktop
+windows = { version = "0.62", features = [
+  "Foundation",
+  "Foundation_Collections",
+  "Media_Control",
+  "Storage_Streams",
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_Media_Audio",
+  "Win32_Media_MediaFoundation",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_Globalization",
+  "Win32_Graphics_Dwm",
+  "Win32_System_StationsAndDesktops",
+  "Win32_System_Performance",
+  "Win32_System_Power",
+  "Win32_System_Registry",
+  "Win32_System_Threading",
+  "Win32_System_Variant",
+  "Win32_UI_Shell",
+  "Win32_UI_HiDpi",
+  "Win32_UI_WindowsAndMessaging",
+] }

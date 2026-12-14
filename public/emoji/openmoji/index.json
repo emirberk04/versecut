@@ -1,0 +1,620 @@
+{
+ "source": "OpenMoji (CC BY-SA 4.0) black/svg @ 2626daf9a485dae485c32dbcd01bc51b742c3009 — https://openmoji.org",
+ "icons": [
+  {
+   "hexcode": "1F4A1",
+   "annotation": "light bulb",
+   "use": "light"
+  },
+  {
+   "hexcode": "1F628",
+   "annotation": "fearful face",
+   "use": "fear"
+  },
+  {
+   "hexcode": "1F522",
+   "annotation": "input numbers",
+   "use": "numbers"
+  },
+  {
+   "hexcode": "1F464",
+   "annotation": "bust in silhouette",
+   "use": "alone"
+  },
+  {
+   "hexcode": "1F48B",
+   "annotation": "kiss mark",
+   "use": "kiss"
+  },
+  {
+   "hexcode": "1F608",
+   "annotation": "smiling face with horns",
+   "use": "devil"
+  },
+  {
+   "hexcode": "1F607",
+   "annotation": "smiling face with halo",
+   "use": "angel"
+  },
+  {
+   "hexcode": "1F44B",
+   "annotation": "waving hand",
+   "use": "goodbye"
+  },
+  {
+   "hexcode": "1F92B",
+   "annotation": "shushing face",
+   "use": "secret"
+  },
+  {
+   "hexcode": "1F308",
+   "annotation": "rainbow",
+   "use": "rainbow"
+  },
+  {
+   "hexcode": "1F91D",
+   "annotation": "handshake",
+   "use": "touch"
+  },
+  {
+   "hexcode": "1F97A",
+   "annotation": "pleading face",
+   "use": "miss"
+  },
+  {
+   "hexcode": "1F91E",
+   "annotation": "crossed fingers",
+   "use": "hope"
+  },
+  {
+   "hexcode": "1F925",
+   "annotation": "lying face",
+   "use": "lie"
+  },
+  {
+   "hexcode": "1F49A",
+   "annotation": "green heart",
+   "use": "jealous"
+  },
+  {
+   "hexcode": "1F648",
+   "annotation": "see-no-evil monkey",
+   "use": "shy"
+  },
+  {
+   "hexcode": "1F633",
+   "annotation": "flushed face",
+   "use": "shy"
+  },
+  {
+   "hexcode": "1F525",
+   "annotation": "fire",
+   "use": "desire"
+  },
+  {
+   "hexcode": "1F492",
+   "annotation": "wedding",
+   "use": "wedding"
+  },
+  {
+   "hexcode": "1F48D",
+   "annotation": "ring",
+   "use": "wedding"
+  },
+  {
+   "hexcode": "1FAE5",
+   "annotation": "dotted line face",
+   "use": "fade"
+  },
+  {
+   "hexcode": "1FAA9",
+   "annotation": "mirror ball",
+   "use": "club"
+  },
+  {
+   "hexcode": "1F40D",
+   "annotation": "snake",
+   "use": "snake"
+  },
+  {
+   "hexcode": "1F981",
+   "annotation": "lion",
+   "use": "lion"
+  },
+  {
+   "hexcode": "1F40E",
+   "annotation": "horse",
+   "use": "horse"
+  },
+  {
+   "hexcode": "1F409",
+   "annotation": "dragon",
+   "use": "dragon"
+  },
+  {
+   "hexcode": "1FAA8",
+   "annotation": "rock",
+   "use": "stone"
+  },
+  {
+   "hexcode": "1F476",
+   "annotation": "baby",
+   "use": "young"
+  },
+  {
+   "hexcode": "1FA9E",
+   "annotation": "mirror",
+   "use": "mirror"
+  },
+  {
+   "hexcode": "1F6D1",
+   "annotation": "stop sign",
+   "use": "stop"
+  },
+  {
+   "hexcode": "1F921",
+   "annotation": "clown face",
+   "use": "clown"
+  },
+  {
+   "hexcode": "1F40C",
+   "annotation": "snail",
+   "use": "slow"
+  },
+  {
+   "hexcode": "1F6AA",
+   "annotation": "door",
+   "use": "door"
+  },
+  {
+   "hexcode": "1FA9F",
+   "annotation": "window",
+   "use": "window"
+  },
+  {
+   "hexcode": "1F3E0",
+   "annotation": "house",
+   "use": "room"
+  },
+  {
+   "hexcode": "1F3DA",
+   "annotation": "derelict house",
+   "use": "home"
+  },
+  {
+   "hexcode": "1FA96",
+   "annotation": "military helmet",
+   "use": "soldier"
+  },
+  {
+   "hexcode": "1F451",
+   "annotation": "crown",
+   "use": "crown-scrawl"
+  },
+  {
+   "hexcode": "26A1",
+   "annotation": "high voltage",
+   "use": "lightning"
+  },
+  {
+   "hexcode": "274C",
+   "annotation": "cross mark",
+   "use": "x-mark"
+  },
+  {
+   "hexcode": "1F449",
+   "annotation": "backhand index pointing right",
+   "use": "pointer-hand"
+  },
+  {
+   "hexcode": "2728",
+   "annotation": "sparkles",
+   "use": "sparkle-scrawl"
+  },
+  {
+   "hexcode": "1F39E",
+   "annotation": "film frames",
+   "use": "film-strip"
+  },
+  {
+   "hexcode": "1F4AD",
+   "annotation": "thought balloon",
+   "use": "cloud-scribble"
+  },
+  {
+   "hexcode": "1F4AC",
+   "annotation": "speech balloon",
+   "use": "ad-lib"
+  },
+  {
+   "hexcode": "1F5EF",
+   "annotation": "right anger bubble",
+   "use": "anger"
+  },
+  {
+   "hexcode": "1F4A2",
+   "annotation": "anger symbol",
+   "use": "anger"
+  },
+  {
+   "hexcode": "1F4A5",
+   "annotation": "collision",
+   "use": "explode"
+  },
+  {
+   "hexcode": "1F4AB",
+   "annotation": "dizzy",
+   "use": "spin"
+  },
+  {
+   "hexcode": "1F4A6",
+   "annotation": "sweat droplets",
+   "use": "tears"
+  },
+  {
+   "hexcode": "1F4A8",
+   "annotation": "dashing away",
+   "use": "run"
+  },
+  {
+   "hexcode": "1F3B6",
+   "annotation": "musical notes",
+   "use": "music"
+  },
+  {
+   "hexcode": "1F47B",
+   "annotation": "ghost",
+   "use": "ghost"
+  },
+  {
+   "hexcode": "1F480",
+   "annotation": "skull",
+   "use": "death"
+  },
+  {
+   "hexcode": "1F47D",
+   "annotation": "alien",
+   "use": "alien"
+  },
+  {
+   "hexcode": "1F916",
+   "annotation": "robot",
+   "use": "robot"
+  },
+  {
+   "hexcode": "1F52E",
+   "annotation": "crystal ball",
+   "use": "magic"
+  },
+  {
+   "hexcode": "23F3",
+   "annotation": "hourglass not done",
+   "use": "time"
+  },
+  {
+   "hexcode": "267E",
+   "annotation": "infinity",
+   "use": "forever"
+  },
+  {
+   "hexcode": "2764",
+   "annotation": "red heart",
+   "use": "heart"
+  },
+  {
+   "hexcode": "1F494",
+   "annotation": "broken heart",
+   "use": "heartbreak"
+  },
+  {
+   "hexcode": "1F498",
+   "annotation": "heart with arrow",
+   "use": "love"
+  },
+  {
+   "hexcode": "2B50",
+   "annotation": "star",
+   "use": "star"
+  },
+  {
+   "hexcode": "1F320",
+   "annotation": "shooting star",
+   "use": "fame"
+  },
+  {
+   "hexcode": "1F319",
+   "annotation": "crescent moon",
+   "use": "night"
+  },
+  {
+   "hexcode": "2600",
+   "annotation": "sun",
+   "use": "sun"
+  },
+  {
+   "hexcode": "2601",
+   "annotation": "cloud",
+   "use": "sky"
+  },
+  {
+   "hexcode": "1F327",
+   "annotation": "cloud with rain",
+   "use": "rain"
+  },
+  {
+   "hexcode": "1F329",
+   "annotation": "cloud with lightning",
+   "use": "electric"
+  },
+  {
+   "hexcode": "2744",
+   "annotation": "snowflake",
+   "use": "cold"
+  },
+  {
+   "hexcode": "1F4A7",
+   "annotation": "droplet",
+   "use": "tears"
+  },
+  {
+   "hexcode": "1F30A",
+   "annotation": "water wave",
+   "use": "water"
+  },
+  {
+   "hexcode": "1F32A",
+   "annotation": "tornado",
+   "use": "wind"
+  },
+  {
+   "hexcode": "1F56F",
+   "annotation": "candle",
+   "use": "candle"
+  },
+  {
+   "hexcode": "1F511",
+   "annotation": "key",
+   "use": "lock"
+  },
+  {
+   "hexcode": "1F512",
+   "annotation": "locked",
+   "use": "prison"
+  },
+  {
+   "hexcode": "1F514",
+   "annotation": "bell",
+   "use": "alarm"
+  },
+  {
+   "hexcode": "1F4E3",
+   "annotation": "megaphone",
+   "use": "loud"
+  },
+  {
+   "hexcode": "1F3A4",
+   "annotation": "microphone",
+   "use": "fame"
+  },
+  {
+   "hexcode": "1F3B8",
+   "annotation": "guitar",
+   "use": "instruments"
+  },
+  {
+   "hexcode": "1F3B9",
+   "annotation": "musical keyboard",
+   "use": "instruments"
+  },
+  {
+   "hexcode": "1F4F7",
+   "annotation": "camera",
+   "use": "camera"
+  },
+  {
+   "hexcode": "1F4F1",
+   "annotation": "mobile phone",
+   "use": "phone"
+  },
+  {
+   "hexcode": "1F48C",
+   "annotation": "love letter",
+   "use": "love"
+  },
+  {
+   "hexcode": "270D",
+   "annotation": "writing hand",
+   "use": "words"
+  },
+  {
+   "hexcode": "1F4D6",
+   "annotation": "open book",
+   "use": "book"
+  },
+  {
+   "hexcode": "1F9ED",
+   "annotation": "compass",
+   "use": "journey"
+  },
+  {
+   "hexcode": "1F5FA",
+   "annotation": "world map",
+   "use": "places"
+  },
+  {
+   "hexcode": "26F0",
+   "annotation": "mountain",
+   "use": "mountain"
+  },
+  {
+   "hexcode": "1F334",
+   "annotation": "palm tree",
+   "use": "beach"
+  },
+  {
+   "hexcode": "1F333",
+   "annotation": "deciduous tree",
+   "use": "tree"
+  },
+  {
+   "hexcode": "1F342",
+   "annotation": "fallen leaf",
+   "use": "fall"
+  },
+  {
+   "hexcode": "1F339",
+   "annotation": "rose",
+   "use": "flower"
+  },
+  {
+   "hexcode": "1F940",
+   "annotation": "wilted flower",
+   "use": "pain"
+  },
+  {
+   "hexcode": "1F331",
+   "annotation": "seedling",
+   "use": "grow"
+  },
+  {
+   "hexcode": "1F98B",
+   "annotation": "butterfly",
+   "use": "butterfly"
+  },
+  {
+   "hexcode": "1F426",
+   "annotation": "bird",
+   "use": "bird"
+  },
+  {
+   "hexcode": "1F48E",
+   "annotation": "gem stone",
+   "use": "diamond"
+  },
+  {
+   "hexcode": "1F4B0",
+   "annotation": "money bag",
+   "use": "money"
+  },
+  {
+   "hexcode": "1F3C6",
+   "annotation": "trophy",
+   "use": "win"
+  },
+  {
+   "hexcode": "1F388",
+   "annotation": "balloon",
+   "use": "balloon"
+  },
+  {
+   "hexcode": "1F389",
+   "annotation": "party popper",
+   "use": "party"
+  },
+  {
+   "hexcode": "1F382",
+   "annotation": "birthday cake",
+   "use": "birthday"
+  },
+  {
+   "hexcode": "1F377",
+   "annotation": "wine glass",
+   "use": "drink"
+  },
+  {
+   "hexcode": "2615",
+   "annotation": "hot beverage",
+   "use": "coffee"
+  },
+  {
+   "hexcode": "1F48A",
+   "annotation": "pill",
+   "use": "pill"
+  },
+  {
+   "hexcode": "1FAC0",
+   "annotation": "anatomical heart",
+   "use": "pain"
+  },
+  {
+   "hexcode": "1F9E0",
+   "annotation": "brain",
+   "use": "mind"
+  },
+  {
+   "hexcode": "1F441",
+   "annotation": "eye",
+   "use": "eyes"
+  },
+  {
+   "hexcode": "1F442",
+   "annotation": "ear",
+   "use": "listen"
+  },
+  {
+   "hexcode": "270A",
+   "annotation": "raised fist",
+   "use": "strong"
+  },
+  {
+   "hexcode": "1F4AA",
+   "annotation": "flexed biceps",
+   "use": "strong"
+  },
+  {
+   "hexcode": "1F697",
+   "annotation": "automobile",
+   "use": "car"
+  },
+  {
+   "hexcode": "2708",
+   "annotation": "airplane",
+   "use": "plane"
+  },
+  {
+   "hexcode": "1F680",
+   "annotation": "rocket",
+   "use": "space"
+  },
+  {
+   "hexcode": "26F5",
+   "annotation": "sailboat",
+   "use": "boat"
+  },
+  {
+   "hexcode": "23F0",
+   "annotation": "alarm clock",
+   "use": "alarm"
+  },
+  {
+   "hexcode": "1F3AD",
+   "annotation": "performing arts",
+   "use": "mask"
+  },
+  {
+   "hexcode": "1F6E1",
+   "annotation": "shield",
+   "use": "soldier"
+  },
+  {
+   "hexcode": "1FA84",
+   "annotation": "magic wand",
+   "use": "magic"
+  },
+  {
+   "hexcode": "1F43A",
+   "annotation": "wolf",
+   "use": "wild"
+  },
+  {
+   "hexcode": "1F54A",
+   "annotation": "dove",
+   "use": "peace"
+  },
+  {
+   "hexcode": "1F4FD",
+   "annotation": "film projector",
+   "use": "memory"
+  }
+ ]
+}

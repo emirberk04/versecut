@@ -1,0 +1,257 @@
+{
+ "family-cinematic": {
+  "text": "#f7f1e9",
+  "hero": "#ffcd90",
+  "deep": "#0c0d0f"
+ },
+ "family-dreamy": {
+  "text": "#f9eff1",
+  "hero": "#f3b2c4",
+  "deep": "#171023"
+ },
+ "family-editorial": {
+  "text": "#261a17",
+  "hero": "#391009",
+  "deep": "#d0cbc2"
+ },
+ "family-kinetic": {
+  "text": "#f4f2e9",
+  "hero": "#ffd741",
+  "deep": "#460100"
+ },
+ "family-neon": {
+  "text": "#f8eff3",
+  "hero": "#ffa3d1",
+  "deep": "#090812"
+ },
+ "family-raw": {
+  "text": "#faefed",
+  "hero": "#ffb3a8",
+  "deep": "#0d0d0d"
+ },
+ "sig-arcade": {
+  "text": "#f9eff1",
+  "hero": "#ffa6bf",
+  "deep": "#0d0048"
+ },
+ "sig-aura": {
+  "text": "#f1f1fa",
+  "hero": "#bebcff",
+  "deep": "#0a081e"
+ },
+ "sig-blankwall": {
+  "text": "#202015",
+  "hero": "#201f1c",
+  "deep": "#cecbc6"
+ },
+ "sig-blocks": {
+  "text": "#f4f2e9",
+  "hero": "#ffda63",
+  "deep": "#03006d"
+ },
+ "sig-candle": {
+  "text": "#f8f0ea",
+  "hero": "#ffc899",
+  "deep": "#150b04"
+ },
+ "sig-cellar": {
+  "text": "#faefed",
+  "hero": "#ffb7a6",
+  "deep": "#0c0f0a"
+ },
+ "sig-chrome": {
+  "text": "#f8eff5",
+  "hero": "#ff9fe4",
+  "deep": "#0b0719"
+ },
+ "sig-citrus": {
+  "text": "#f9f0eb",
+  "hero": "#ffd3bc",
+  "deep": "#002922"
+ },
+ "sig-concrete": {
+  "text": "#f4f2e9",
+  "hero": "#ffd737",
+  "deep": "#101010"
+ },
+ "sig-confetti": {
+  "text": "#f5f2e9",
+  "hero": "#ffd656",
+  "deep": "#44001e"
+ },
+ "sig-daydream": {
+  "text": "#f9f0eb",
+  "hero": "#fbbfa0",
+  "deep": "#1d122e"
+ },
+ "sig-deadair": {
+  "text": "#f5f2e9",
+  "hero": "#c4c4c4",
+  "deep": "#0b0b0b"
+ },
+ "sig-dust": {
+  "text": "#f7f1e9",
+  "hero": "#ffd5a0",
+  "deep": "#351a00"
+ },
+ "sig-firstdraft": {
+  "text": "#241e14",
+  "hero": "#251e14",
+  "deep": "#d0cbc2"
+ },
+ "sig-flowers": {
+  "text": "#15201a",
+  "hero": "#002414",
+  "deep": "#cccdbd"
+ },
+ "sig-frontrow": {
+  "text": "#e9f4f7",
+  "hero": "#0edbfc",
+  "deep": "#0b0b13"
+ },
+ "sig-gridmargin": {
+  "text": "#261918",
+  "hero": "#3b0d0d",
+  "deep": "#cecbc5"
+ },
+ "sig-ironhymn": {
+  "text": "#faefed",
+  "hero": "#ffb5a7",
+  "deep": "#0d0d0f"
+ },
+ "sig-last-train": {
+  "text": "#f7f1e9",
+  "hero": "#ffce8d",
+  "deep": "#060e1a"
+ },
+ "sig-latewindow": {
+  "text": "#ebf3f9",
+  "hero": "#9fcaeb",
+  "deep": "#0a131c"
+ },
+ "sig-liquid": {
+  "text": "#ebf3f9",
+  "hero": "#b1c8d9",
+  "deep": "#0d0f12"
+ },
+ "sig-lobbycard": {
+  "text": "#eaf5f2",
+  "hero": "#9fe5d8",
+  "deep": "#3f0f00"
+ },
+ "sig-locker": {
+  "text": "#f0f3eb",
+  "hero": "#bbf02f",
+  "deep": "#250060"
+ },
+ "sig-lowtide": {
+  "text": "#e9f5f3",
+  "hero": "#80dcd5",
+  "deep": "#001b23"
+ },
+ "sig-lullaby": {
+  "text": "#f8f0e9",
+  "hero": "#ffd1a1",
+  "deep": "#2f0a49"
+ },
+ "sig-marquee": {
+  "text": "#f8f0ea",
+  "hero": "#ffc79b",
+  "deep": "#150a05"
+ },
+ "sig-morning": {
+  "text": "#2b1e1c",
+  "hero": "#490e0a",
+  "deep": "#d9d4cc"
+ },
+ "sig-nightbus": {
+  "text": "#f9eff2",
+  "hero": "#ffa5c7",
+  "deep": "#1b0036"
+ },
+ "sig-northern": {
+  "text": "#eaf4f8",
+  "hero": "#b9deee",
+  "deep": "#00243a"
+ },
+ "sig-onetake": {
+  "text": "#f7f1e9",
+  "hero": "#ffd5a5",
+  "deep": "#371800"
+ },
+ "sig-pasteup": {
+  "text": "#261918",
+  "hero": "#3a0f0b",
+  "deep": "#cfcbc3"
+ },
+ "sig-pinkforest": {
+  "text": "#f9eff1",
+  "hero": "#ffc1ce",
+  "deep": "#002417"
+ },
+ "sig-printshop": {
+  "text": "#261919",
+  "hero": "#3b0c0e",
+  "deep": "#d0cbc1"
+ },
+ "sig-redline": {
+  "text": "#faefed",
+  "hero": "#ffb3a8",
+  "deep": "#0e0e0e"
+ },
+ "sig-rink": {
+  "text": "#f9f0eb",
+  "hero": "#ffc29f",
+  "deep": "#330027"
+ },
+ "sig-saturday": {
+  "text": "#ebf3f9",
+  "hero": "#ace0ff",
+  "deep": "#002243"
+ },
+ "sig-signal": {
+  "text": "#ebf4f0",
+  "hero": "#2bf2b5",
+  "deep": "#0a0e10"
+ },
+ "sig-southpaw": {
+  "text": "#f6f1e9",
+  "hero": "#ffd27b",
+  "deep": "#470001"
+ },
+ "sig-staircase": {
+  "text": "#f6f1e9",
+  "hero": "#f6d19b",
+  "deep": "#460200"
+ },
+ "sig-swing": {
+  "text": "#f6f1e9",
+  "hero": "#f2d6a3",
+  "deep": "#410c00"
+ },
+ "sig-totality": {
+  "text": "#f7f0e9",
+  "hero": "#ffcb94",
+  "deep": "#0a0a0d"
+ },
+ "sig-underpass": {
+  "text": "#f5f2e9",
+  "hero": "#cec8b9",
+  "deep": "#0b0b0b"
+ },
+ "sig-velvet": {
+  "text": "#faefef",
+  "hero": "#ffa9b0",
+  "deep": "#2f000e"
+ },
+ "sig-warehouse": {
+  "text": "#eff3eb",
+  "hero": "#aff23f",
+  "deep": "#090909"
+ },
+ "sig-worntape": {
+  "text": "#faefec",
+  "hero": "#ffcdbd",
+  "deep": "#072143"
+ }
+}

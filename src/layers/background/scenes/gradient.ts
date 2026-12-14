@@ -1,0 +1,54 @@
+// Akışkan gradyan — a slow mesh gradient (four colour centres on Lissajous paths, blended with
+// inverse-distance weights in OKLab, lightly domain-warped). Neutral / pop / bright songs, and
+// the "nötr" scene every song starts on before its mood is known.
+// Reference spirit: the quiet colour-field openers of title sequences — colour that breathes,
+// nothing that asks to be looked at. Accent stays a small share of the frame.
+import type { SceneDef } from './types';
+
+const fragment = /* glsl */ `
+// u_a: x drift speed, y warp amount, z accent share, w brightness
+// u_b: arrangement seeds
+vec3 sceneColor(vec2 p) {
+  float t = u_travel * 0.045 * u_a.x;
+  vec2 q = p + u_a.y * vec2(fbm3(p * 1.2 + vec2(t, 0.0)), fbm3(p * 1.2 + vec2(4.1, -t)));
+  float tau = 6.2831853;
+  vec2 c0 = vec2(-0.55, 0.32) + 0.28 * vec2(sin(t * 0.9 + u_b.x * tau), cos(t * 0.7 + u_b.y * tau));
+  vec2 c1 = vec2(0.62, -0.28) + 0.28 * vec2(cos(t * 0.8 + u_b.z * tau), sin(t * 1.1 + u_b.x * tau));
+  vec2 c2 = vec2(0.15 + 0.4 * (u_b.w - 0.5), 0.5) + 0.22 * vec2(sin(t * 1.3 + u_b.y * tau), cos(t * 0.6 + u_b.w * tau));
+  vec2 c3 = vec2(-0.1, -0.5) + 0.3 * vec2(cos(t * 0.5 + u_b.w * tau), sin(t * 0.9 + u_b.z * tau));
+  float w0 = 1.0 / pow(0.04 + dot(q - c0, q - c0), 1.5);
+  float w1 = 1.0 / pow(0.04 + dot(q - c1, q - c1), 1.5);
+  float w2 = u_a.z / pow(0.03 + dot(q - c2, q - c2), 1.5);
+  float w3 = 1.0 / pow(0.06 + dot(q - c3, q - c3), 1.5);
+  vec3 deeper = vec3(u_deepLab.x * 0.75, u_deepLab.yz);
+  vec3 lab = (u_deepLab * w0 + u_midLab * w1 + mix(u_midLab, u_accentLab, 0.75) * w2 + deeper * w3) / (w0 + w1 + w2 + w3);
+  // edges sink into the deep tone; bass breathes the light a little
+  float edge = smoothstep(0.25, 1.05, length(p * vec2(0.62, 1.0)));
+  lab.x = mix(lab.x, u_deepLab.x * 0.8, edge * 0.6);
+  lab.x *= u_a.w;
+  return oklabToLinear(lab);
+}
+`;
+
+export const gradientScene: SceneDef = {
+  meta: { id: 'gradient', label: 'Akışkan gradyan', mood: 'nötr, pop, aydınlık — her şeye uyar', resolution: 0.25, families: ['kinetic', 'dreamy'] },
+  fragment,
+  params(d, v) {
+    return {
+      a: [
+        v.speed * (0.6 + 0.4 * d.level),
+        0.16 * v.warp,
+        0.1 + 0.25 * d.level * (0.5 + 0.5 * d.energy),
+        1 + 0.07 * d.bass + 0.025 * d.pulse,
+      ],
+      b: [...v.r],
+    };
+  },
+  particles: (v) => ({
+    mode: 'dust', count: 900, size: [0.0018, 0.0055], opacity: 0.32, colors: ['glow', 'text'],
+    speed: 0.8 * v.speed, lift: 0.35,
+  }),
+  motifs: (v) => ({
+    mode: 'bokeh', count: 9, size: [0.09, 0.22], opacity: 0.06, colors: ['accent', 'glow'], speed: 0.6 * v.speed,
+  }),
+};

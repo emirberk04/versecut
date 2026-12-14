@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- package 7: the Core Audio process tap of the playing app ("System Audio Recording Only") -->
+  <key>NSAudioCaptureUsageDescription</key>
+  <string>The visualizer listens to the music your player is playing so the picture can move with it. The last few minutes stay in memory so you can export a clip; sound is saved only in clips you export, and nothing is sent anywhere.</string>
+  <!-- fallback path only (older macOS, or audio recording not allowed): a BlackHole input device -->
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Only used when you choose an input device such as BlackHole to feed the visualizer. Nothing is recorded, stored or sent anywhere.</string>
+  <!-- package 5: a visualizer keeps drawing while another window covers it or nobody touches the Mac;
+       App Nap would throttle its timers and frames (seen in the benchmark: 30 fps and second-long gaps) -->
+  <key>NSAppSleepDisabled</key>
+  <true/>
+</dict>
+</plist>

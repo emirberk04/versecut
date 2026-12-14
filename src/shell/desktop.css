@@ -1,0 +1,5 @@
+/* The picture is on the desktop (or nowhere): no interface, no developer panel, no cursor. */
+html.on-desktop #ui,
+html.on-desktop #app,
+html.on-desktop .perf-panel { display: none !important; }
+html.on-desktop, html.on-desktop body { cursor: none; }

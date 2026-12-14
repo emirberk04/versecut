@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "note": "Compact English lyric-word valence lexicon (hand-written, -1..+1). Words are stored normalised (lowercase, apostrophes removed: \"don't\" -> \"dont\"). A negator within the 3 tokens before a word flips and damps its score. See src/plan/mood.ts.",
+  "negators": ["not", "no", "never", "dont", "cant", "wont", "aint", "isnt", "wasnt", "arent", "werent", "didnt", "doesnt", "couldnt", "wouldnt", "shouldnt", "without", "nobody", "nothing", "neither", "nor", "hardly", "barely"],
+  "words": {
+    "ache": -0.5, "aching": -0.5, "adore": 0.8, "afraid": -0.5, "agony": -0.8, "alive": 0.8, "alone": -0.3, "alright":
+    0.4, "always": 0.6, "amazing": 0.9, "angel": 0.8, "angels": 0.8, "anger": -0.6, "angry": -0.6, "apart": -0.4,
+    "ashamed": -0.6, "ashes": -0.7, "awake": 0.4, "away": -0.2, "baby": 0.3, "battle": -0.4, "beautiful": 0.9,
+    "beautifully": 0.7, "believe": 0.6, "beloved": 0.8, "best": 0.7, "better": 0.7, "birthday": 0.4, "bitter": -0.6,
+    "blame": -0.6, "bleed": -0.5, "bleeding": -0.5, "bless": 0.7, "blessed": 0.7, "blessing": 0.7, "bliss": 0.9, "blood":
+    -0.5, "bloom": 0.5, "blue": -0.2, "blues": -0.4, "bounce": 0.4, "brave": 0.5, "break": -0.5, "breaking": -0.5,
+    "bright": 0.7, "brighter": 0.7, "broke": -0.5, "broken": -0.5, "bullet": -0.8, "bullets": -0.8, "buried": -0.7,
+    "burn": -0.1, "burned": -0.4, "bury": -0.7, "bye": -0.3, "cage": -0.7, "calm": 0.5, "candy": 0.4, "celebrate": 0.9,
+    "chains": -0.7, "champion": 0.7, "cheat": -0.5, "cheated": -0.5, "cheers": 0.4, "cherry": 0.4, "city": 0.3, "clap":
+    0.4, "close": 0.4, "clouds": -0.3, "cold": -0.3, "crash": -0.4, "crashed": -0.5, "crave": 0.3, "cried": -0.5, "cruel":
+    -0.7, "cry": -0.5, "crying": -0.5, "curse": -0.7, "cursed": -0.7, "damn": -0.3, "damned": -0.7, "dance": 0.8,
+    "dancing": 0.8, "dark": -0.3, "darkness": -0.6, "darling": 0.7, "dead": -0.8, "death": -0.8, "delight": 0.8, "demon":
+    -0.7, "demons": -0.7, "desire": 0.3, "destroy": -0.7, "destroyed": -0.7, "devil": -0.7, "diamond": 0.7, "diamonds":
+    0.7, "die": -0.8, "died": -0.8, "distance": -0.3, "distant": -0.3, "doom": -0.8, "down": -0.2, "dream": 0.8,
+    "dreamer": 0.4, "dreaming": 0.4, "dreams": 0.8, "drive": 0.3, "driving": 0.3, "drown": -0.5, "drowning": -0.5,
+    "dying": -0.8, "easy": 0.5, "electric": 0.3, "embrace": 0.4, "empty": -0.4, "enemies": -0.6, "enemy": -0.6, "enjoy":
+    0.7, "evil": -0.7, "fade": -0.3, "fading": -0.3, "faith": 0.6, "fake": -0.5, "fall": -0.2, "falling": -0.2, "far":
+    -0.1, "farewell": -0.4, "fast": 0.3, "fear": -0.5, "feel": 0.1, "fell": -0.5, "fight": -0.3, "fighting": -0.3, "find":
+    0.4, "fine": 0.5, "fire": 0.1, "flame": 0.3, "flower": 0.5, "flowers": 0.5, "fly": 0.6, "flying": 0.6, "forever": 0.6,
+    "found": 0.4, "free": 0.8, "freedom": 0.8, "fresh": 0.5, "friday": 0.4, "friend": 0.6, "friends": 0.6, "fun": 0.7,
+    "funeral": -0.7, "garden": 0.5, "gentle": 0.6, "ghost": -0.4, "ghosts": -0.4, "glad": 0.5, "glorious": 0.9, "glory":
+    0.8, "glow": 0.7, "glowing": 0.7, "gold": 0.7, "golden": 0.8, "gone": -0.4, "good": 0.6, "goodbye": -0.4, "grace":
+    0.6, "grave": -0.7, "gray": -0.3, "great": 0.7, "grey": -0.3, "grief": -0.6, "groove": 0.4, "guilt": -0.6, "guilty":
+    -0.6, "gun": -0.6, "guns": -0.6, "happiness": 0.9, "happy": 0.9, "hard": -0.2, "hate": -0.7, "hated": -0.7, "hating":
+    -0.7, "haunted": -0.4, "heal": 0.6, "healed": 0.6, "healing": 0.6, "heartache": -0.6, "heartbeat": 0.3, "heartbreak":
+    -0.6, "heartbroken": -0.6, "heat": 0.2, "heaven": 0.9, "heavy": -0.4, "hell": -0.7, "hello": 0.4, "helpless": -0.6,
+    "hero": 0.7, "high": 0.3, "higher": 0.6, "hold": 0.4, "holding": 0.4, "hollow": -0.4, "holy": 0.6, "home": 0.6,
+    "honey": 0.7, "hope": 0.7, "hopeless": -0.6, "hoping": 0.7, "horror": -0.7, "hot": 0.3, "hug": 0.4, "hurt": -0.5,
+    "hurting": -0.5, "hurts": -0.5, "joy": 0.9, "jump": 0.4, "kill": -0.8, "killed": -0.8, "killing": -0.8, "kind": 0.6,
+    "kiss": 0.8, "kisses": 0.8, "kissing": 0.8, "knife": -0.8, "late": -0.2, "laugh": 0.8, "laughing": 0.7, "laughter":
+    0.8, "leave": -0.3, "leaving": -0.4, "left": -0.2, "liar": -0.5, "lie": -0.5, "lies": -0.5, "light": 0.5, "lights":
+    0.3, "lonelier": -0.6, "loneliness": -0.6, "lonely": -0.4, "lose": -0.4, "loser": -0.4, "losing": -0.4, "lost": -0.4,
+    "love": 0.9, "loved": 0.8, "lovely": 0.8, "loving": 0.9, "luck": 0.5, "lucky": 0.5, "lying": -0.5, "mad": -0.4,
+    "magic": 0.8, "magical": 0.8, "melody": 0.6, "memories": -0.1, "memory": -0.1, "mine": 0.4, "miserable": -0.6,
+    "misery": -0.6, "miss": -0.4, "missed": -0.4, "missing": -0.4, "mistake": -0.4, "mistakes": -0.4, "money": 0.3,
+    "morning": 0.5, "move": 0.3, "moving": 0.3, "murder": -0.8, "music": 0.6, "near": 0.4, "neon": 0.3, "new": 0.5,
+    "nice": 0.5, "night": -0.1, "nightmare": -0.7, "nightmares": -0.7, "numb": -0.4, "ocean": 0.5, "okay": 0.4, "pain":
+    -0.5, "painful": -0.5, "paradise": 0.8, "party": 0.8, "peace": 0.7, "peaceful": 0.7, "perfect": 0.9, "play": 0.4,
+    "poison": -0.6, "prison": -0.7, "promise": 0.4, "proud": 0.5, "pure": 0.6, "rage": -0.6, "rain": -0.3, "rainbow": 0.7,
+    "raining": -0.3, "ready": 0.5, "regret": -0.4, "rhythm": 0.4, "rich": 0.4, "ride": 0.3, "riding": 0.3, "rise": 0.6,
+    "rising": 0.6, "rose": 0.5, "roses": 0.5, "ruin": -0.7, "ruined": -0.7, "running": -0.1, "rush": 0.3, "sad": -0.4,
+    "sadness": -0.6, "safe": 0.6, "save": 0.6, "saved": 0.6, "scar": -0.5, "scared": -0.5, "scars": -0.5, "scary": -0.5,
+    "shadow": -0.3, "shadows": -0.3, "shame": -0.6, "shimmer": 0.6, "shine": 0.8, "shining": 0.8, "shiny": 0.5, "sick":
+    -0.5, "silence": -0.3, "silent": -0.3, "sing": 0.6, "singing": 0.6, "sink": -0.5, "sinking": -0.5, "smile": 0.8,
+    "smiles": 0.6, "smiling": 0.8, "soar": 0.6, "soft": 0.5, "song": 0.6, "soothe": 0.5, "sorrow": -0.6, "sorry": -0.4,
+    "sparkle": 0.6, "spring": 0.5, "star": 0.6, "stars": 0.6, "stay": 0.4, "storm": -0.3, "strange": -0.3, "stranger":
+    -0.3, "strong": 0.5, "stronger": 0.5, "suffer": -0.8, "suffering": -0.8, "sugar": 0.4, "suicide": -0.8, "summer": 0.7,
+    "sun": 0.7, "sunrise": 0.5, "sunshine": 0.8, "sweet": 0.8, "sweetest": 0.6, "sweetheart": 0.7, "tear": -0.5, "tears":
+    -0.5, "tender": 0.6, "terror": -0.7, "thrill": 0.3, "tired": -0.4, "toast": 0.4, "together": 0.6, "tonight": 0.3,
+    "torture": -0.8, "touch": 0.4, "toxic": -0.6, "trapped": -0.7, "treasure": 0.7, "trouble": -0.4, "true": 0.6, "trust":
+    0.6, "useless": -0.6, "victory": 0.7, "wait": -0.1, "waiting": -0.2, "wanna": 0.1, "want": 0.1, "war": -0.6, "warm":
+    0.6, "warmth": 0.6, "weary": -0.4, "weekend": 0.4, "welcome": 0.4, "wild": 0.3, "win": 0.7, "wings": 0.6, "winner":
+    0.7, "winning": 0.7, "wish": 0.5, "wonder": 0.5, "wonderful": 0.9, "worst": -0.8, "worthless": -0.6, "wound": -0.5,
+    "wounded": -0.5, "wreck": -0.7, "wrecked": -0.7, "wrong": -0.4, "yes": 0.4, "yesterday": -0.2, "young": 0.4, "yours":
+    0.4
+  }
+}

@@ -1,0 +1,305 @@
+{
+ "source": "Microsoft Fluent Emoji (MIT), Flat style @ 1ffb34c752ecf5d402f04cfb4b392c77f57c54bc — https://github.com/microsoft/fluentui-emoji",
+ "emoji": [
+  {
+   "file": "fire.svg",
+   "name": "Fire",
+   "unicode": "1f525"
+  },
+  {
+   "file": "red_heart.svg",
+   "name": "Red heart",
+   "unicode": "2764 fe0f"
+  },
+  {
+   "file": "sparkles.svg",
+   "name": "Sparkles",
+   "unicode": "2728"
+  },
+  {
+   "file": "star.svg",
+   "name": "Star",
+   "unicode": "2b50"
+  },
+  {
+   "file": "glowing_star.svg",
+   "name": "Glowing star",
+   "unicode": "1f31f"
+  },
+  {
+   "file": "crown.svg",
+   "name": "Crown",
+   "unicode": "1f451"
+  },
+  {
+   "file": "gem_stone.svg",
+   "name": "Gem stone",
+   "unicode": "1f48e"
+  },
+  {
+   "file": "money_bag.svg",
+   "name": "Money bag",
+   "unicode": "1f4b0"
+  },
+  {
+   "file": "skull.svg",
+   "name": "Skull",
+   "unicode": "1f480"
+  },
+  {
+   "file": "ghost.svg",
+   "name": "Ghost",
+   "unicode": "1f47b"
+  },
+  {
+   "file": "rainbow.svg",
+   "name": "Rainbow",
+   "unicode": "1f308"
+  },
+  {
+   "file": "sun.svg",
+   "name": "Sun",
+   "unicode": "2600 fe0f"
+  },
+  {
+   "file": "crescent_moon.svg",
+   "name": "Crescent moon",
+   "unicode": "1f319"
+  },
+  {
+   "file": "cloud_with_rain.svg",
+   "name": "Cloud with rain",
+   "unicode": "1f327 fe0f"
+  },
+  {
+   "file": "snowflake.svg",
+   "name": "Snowflake",
+   "unicode": "2744 fe0f"
+  },
+  {
+   "file": "droplet.svg",
+   "name": "Droplet",
+   "unicode": "1f4a7"
+  },
+  {
+   "file": "collision.svg",
+   "name": "Collision",
+   "unicode": "1f4a5"
+  },
+  {
+   "file": "high_voltage.svg",
+   "name": "High voltage",
+   "unicode": "26a1"
+  },
+  {
+   "file": "butterfly.svg",
+   "name": "Butterfly",
+   "unicode": "1f98b"
+  },
+  {
+   "file": "rose.svg",
+   "name": "Rose",
+   "unicode": "1f339"
+  },
+  {
+   "file": "four_leaf_clover.svg",
+   "name": "Four leaf clover",
+   "unicode": "1f340"
+  },
+  {
+   "file": "trophy.svg",
+   "name": "Trophy",
+   "unicode": "1f3c6"
+  },
+  {
+   "file": "party_popper.svg",
+   "name": "Party popper",
+   "unicode": "1f389"
+  },
+  {
+   "file": "balloon.svg",
+   "name": "Balloon",
+   "unicode": "1f388"
+  },
+  {
+   "file": "birthday_cake.svg",
+   "name": "Birthday cake",
+   "unicode": "1f382"
+  },
+  {
+   "file": "musical_notes.svg",
+   "name": "Musical notes",
+   "unicode": "1f3b6"
+  },
+  {
+   "file": "microphone.svg",
+   "name": "Microphone",
+   "unicode": "1f3a4"
+  },
+  {
+   "file": "guitar.svg",
+   "name": "Guitar",
+   "unicode": "1f3b8"
+  },
+  {
+   "file": "headphone.svg",
+   "name": "Headphone",
+   "unicode": "1f3a7"
+  },
+  {
+   "file": "camera.svg",
+   "name": "Camera",
+   "unicode": "1f4f7"
+  },
+  {
+   "file": "mobile_phone.svg",
+   "name": "Mobile phone",
+   "unicode": "1f4f1"
+  },
+  {
+   "file": "love_letter.svg",
+   "name": "Love letter",
+   "unicode": "1f48c"
+  },
+  {
+   "file": "kiss_mark.svg",
+   "name": "Kiss mark",
+   "unicode": "1f48b"
+  },
+  {
+   "file": "broken_heart.svg",
+   "name": "Broken heart",
+   "unicode": "1f494"
+  },
+  {
+   "file": "sparkling_heart.svg",
+   "name": "Sparkling heart",
+   "unicode": "1f496"
+  },
+  {
+   "file": "two_hearts.svg",
+   "name": "Two hearts",
+   "unicode": "1f495"
+  },
+  {
+   "file": "eyes.svg",
+   "name": "Eyes",
+   "unicode": "1f440"
+  },
+  {
+   "file": "brain.svg",
+   "name": "Brain",
+   "unicode": "1f9e0"
+  },
+  {
+   "file": "rocket.svg",
+   "name": "Rocket",
+   "unicode": "1f680"
+  },
+  {
+   "file": "ringed_planet.svg",
+   "name": "Ringed planet",
+   "unicode": "1fa90"
+  },
+  {
+   "file": "alien.svg",
+   "name": "Alien",
+   "unicode": "1f47d"
+  },
+  {
+   "file": "robot.svg",
+   "name": "Robot",
+   "unicode": "1f916"
+  },
+  {
+   "file": "crystal_ball.svg",
+   "name": "Crystal ball",
+   "unicode": "1f52e"
+  },
+  {
+   "file": "hourglass_done.svg",
+   "name": "Hourglass done",
+   "unicode": "231b"
+  },
+  {
+   "file": "alarm_clock.svg",
+   "name": "Alarm clock",
+   "unicode": "23f0"
+  },
+  {
+   "file": "wine_glass.svg",
+   "name": "Wine glass",
+   "unicode": "1f377"
+  },
+  {
+   "file": "hot_beverage.svg",
+   "name": "Hot beverage",
+   "unicode": "2615"
+  },
+  {
+   "file": "pill.svg",
+   "name": "Pill",
+   "unicode": "1f48a"
+  },
+  {
+   "file": "smiling_face_with_sunglasses.svg",
+   "name": "Smiling face with sunglasses",
+   "unicode": "1f60e"
+  },
+  {
+   "file": "smiling_face_with_horns.svg",
+   "name": "Smiling face with horns",
+   "unicode": "1f608"
+  },
+  {
+   "file": "smiling_face_with_halo.svg",
+   "name": "Smiling face with halo",
+   "unicode": "1f607"
+  },
+  {
+   "file": "loudly_crying_face.svg",
+   "name": "Loudly crying face",
+   "unicode": "1f62d"
+  },
+  {
+   "file": "face_with_tears_of_joy.svg",
+   "name": "Face with tears of joy",
+   "unicode": "1f602"
+  },
+  {
+   "file": "smiling_face_with_heart-eyes.svg",
+   "name": "Smiling face with heart-eyes",
+   "unicode": "1f60d"
+  },
+  {
+   "file": "partying_face.svg",
+   "name": "Partying face",
+   "unicode": "1f973"
+  },
+  {
+   "file": "dove.svg",
+   "name": "Dove",
+   "unicode": "1f54a fe0f"
+  },
+  {
+   "file": "snake.svg",
+   "name": "Snake",
+   "unicode": "1f40d"
+  },
+  {
+   "file": "dragon.svg",
+   "name": "Dragon",
+   "unicode": "1f409"
+  },
+  {
+   "file": "mirror_ball.svg",
+   "name": "Mirror ball",
+   "unicode": "1faa9"
+  },
+  {
+   "file": "cherry_blossom.svg",
+   "name": "Cherry blossom",
+   "unicode": "1f338"
+  }
+ ]
+}
