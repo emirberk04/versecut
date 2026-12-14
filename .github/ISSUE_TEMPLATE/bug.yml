@@ -1,0 +1,13 @@
+name: Bug or bad edit
+description: Something broke, or Versecut got a song wrong
+body:
+  - type: input
+    attributes: { label: Song, description: "Artist – title (no lyrics please)" }
+  - type: dropdown
+    attributes: { label: Platform, options: [macOS (Apple Silicon), macOS (Intel), Windows] }
+    validations: { required: true }
+  - type: dropdown
+    attributes: { label: Player, options: [Apple Music, Spotify, Other] }
+  - type: textarea
+    attributes: { label: What happened?, description: "What you saw, and what you expected. Screenshots or a short clip help a lot." }
+    validations: { required: true }

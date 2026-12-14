@@ -1,0 +1,6 @@
+name: Idea
+description: A new scene, look, effect or feature
+body:
+  - type: textarea
+    attributes: { label: Idea, description: "What should Versecut do? References (real edits, title sequences, music videos) are welcome." }
+    validations: { required: true }
