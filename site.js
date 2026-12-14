@@ -7,20 +7,20 @@ const WIN = DL + 'Versecut-windows-setup.exe';
 // hero: index of the big word · font · entrance · colour · step: beats between words · hold: beats after the last word
 const EDIT = {
   en: [
-    { w: ['press', 'play'], hero: 1, font: 'var(--tall)', fx: 'slam', color: 'var(--sodium)', up: true, step: 1, hold: 2, shake: true },
-    { w: ['every', 'word', 'lands', 'on', 'the', 'beat'], hero: 5, font: 'var(--serif)', fx: 'rise', italic: true, step: .5, hold: 2.5 },
-    { w: ['the', 'chorus', 'gets', 'bigger'], hero: 3, font: '"Fraunces Soft"', fx: 'letters', color: '#ff5c8a', step: .5, hold: 3 },
-    { w: ['sing', 'about', 'fire'], hero: 2, font: '"Shrikhand"', fx: 'punch', color: 'var(--sodium)', step: .5, hold: 2.5, shake: true },
-    { w: ['no', 'two', 'songs', 'look', 'alike'], hero: 4, font: '"Anton"', fx: 'track', up: true, step: .5, hold: 3 },
-    { w: ['your', 'music,', 'edited', 'live'], hero: 3, font: 'var(--serif)', fx: 'rise', italic: true, color: 'var(--sodium)', step: 1, hold: 5 },
+    { w: ['press', 'play'], hero: 1, font: 'var(--tall)', fx: 'slam', scene: 'rink', ink: '#f9f0eb', color: '#ffb98c', up: true, step: 1, hold: 2, shake: true },
+    { w: ['every', 'word', 'lands', 'on', 'the', 'beat'], hero: 5, font: 'var(--serif)', fx: 'rise', italic: true, scene: 'printshop', ink: '#261919', color: '#3b0c0e', step: .5, hold: 2.5 },
+    { w: ['the', 'chorus', 'gets', 'bigger'], hero: 3, font: '"Fraunces Soft"', fx: 'letters', scene: 'pinkforest', ink: '#f9eff1', color: '#ffc1ce', step: .5, hold: 3 },
+    { w: ['sing', 'about', 'fire'], hero: 2, font: '"Shrikhand"', fx: 'punch', scene: 'candle', ink: '#f8f0ea', color: '#ffc28c', step: .5, hold: 2.5, shake: true },
+    { w: ['no', 'two', 'songs', 'look', 'alike'], hero: 4, font: '"Anton"', fx: 'track', scene: 'totality', ink: '#f7f0e9', color: '#ffcb94', up: true, step: .5, hold: 3 },
+    { w: ['your', 'music,', 'edited', 'live'], hero: 3, font: 'var(--serif)', fx: 'rise', italic: true, scene: 'marquee', ink: '#f8f0ea', color: '#ffc79b', step: 1, hold: 5 },
   ],
   tr: [
-    { w: ['şarkıyı', 'çal'], hero: 1, font: 'var(--tall)', fx: 'slam', color: 'var(--sodium)', up: true, step: 1, hold: 2, shake: true },
-    { w: ['her', 'kelime', 'vuruşa', 'oturur'], hero: 3, font: 'var(--serif)', fx: 'rise', italic: true, step: .5, hold: 2.5 },
-    { w: ['nakarat', 'gelince', 'büyür'], hero: 2, font: '"Fraunces Soft"', fx: 'letters', color: '#ff5c8a', step: .5, hold: 3 },
-    { w: ['sözde', 'ateş', 'varsa', 'yanar'], hero: 3, font: '"Shrikhand"', fx: 'punch', color: 'var(--sodium)', step: .5, hold: 2.5, shake: true },
-    { w: ['iki', 'şarkı', 'asla', 'benzemez'], hero: 3, font: '"Anton"', fx: 'track', up: true, step: .5, hold: 3 },
-    { w: ['müziğin,', 'canlı', 'kurgulanıyor'], hero: 1, font: 'var(--serif)', fx: 'rise', italic: true, color: 'var(--sodium)', step: 1, hold: 5 },
+    { w: ['şarkıyı', 'çal'], hero: 1, font: 'var(--tall)', fx: 'slam', scene: 'rink', ink: '#f9f0eb', color: '#ffb98c', up: true, step: 1, hold: 2, shake: true },
+    { w: ['her', 'kelime', 'vuruşa', 'oturur'], hero: 3, font: 'var(--serif)', fx: 'rise', italic: true, scene: 'printshop', ink: '#261919', color: '#3b0c0e', step: .5, hold: 2.5 },
+    { w: ['nakarat', 'gelince', 'büyür'], hero: 2, font: '"Fraunces Soft"', fx: 'letters', scene: 'pinkforest', ink: '#f9eff1', color: '#ffc1ce', step: .5, hold: 3 },
+    { w: ['sözde', 'ateş', 'varsa', 'yanar'], hero: 3, font: '"Shrikhand"', fx: 'punch', scene: 'candle', ink: '#f8f0ea', color: '#ffc28c', step: .5, hold: 2.5, shake: true },
+    { w: ['iki', 'şarkı', 'asla', 'benzemez'], hero: 3, font: '"Anton"', fx: 'track', scene: 'totality', ink: '#f7f0e9', color: '#ffcb94', up: true, step: .5, hold: 3 },
+    { w: ['müziğin,', 'canlı', 'kurgulanıyor'], hero: 1, font: 'var(--serif)', fx: 'rise', italic: true, scene: 'marquee', ink: '#f8f0ea', color: '#ffc79b', step: 1, hold: 5 },
   ],
 };
 
@@ -197,8 +197,12 @@ function play() {
   });
   later(play, at);
 }
+const SCENES = ['rink', 'printshop', 'pinkforest', 'candle', 'totality', 'marquee'];
+$('scenes').innerHTML = SCENES.map((n) => `<img src="scenes/${n}.webp" alt="" data-s="${n}">`).join('');
 function showLine(ln) {
+  document.querySelectorAll('#scenes img').forEach((im) => im.classList.toggle('on', im.dataset.s === ln.scene));
   const box = $('line');
+  box.style.setProperty('--ink', ln.ink);
   box.className = 'line';
   box.innerHTML = '';
   const before = document.createElement('div'); before.className = 'row';
