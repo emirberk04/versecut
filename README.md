@@ -12,9 +12,10 @@ the kind you'd spend hours making in After Effects.
 [![Platforms](https://img.shields.io/badge/macOS%20%7C%20Windows-111?style=flat-square)](#download)
 [![License: MIT](https://img.shields.io/badge/license-MIT-22c55e?style=flat-square)](LICENSE)
 
-**[Download for macOS](https://github.com/emirberk04/versecut/releases/latest)** ·
-**[Download for Windows](https://github.com/emirberk04/versecut/releases/latest)** ·
-[How it works](#how-it-works)
+<a href="https://github.com/emirberk04/versecut/releases/latest/download/Versecut-mac.dmg"><img src="https://img.shields.io/badge/Download_for_Mac-f4f1ec?style=for-the-badge&logo=apple&logoColor=111" alt="Download for Mac"></a>
+<a href="https://github.com/emirberk04/versecut/releases/latest/download/Versecut-windows-setup.exe"><img src="https://img.shields.io/badge/Download_for_Windows-f4f1ec?style=for-the-badge&logo=windows&logoColor=111" alt="Download for Windows"></a>
+
+**[emirberk04.github.io/versecut](https://emirberk04.github.io/versecut/)** · install help in plain words
 
 <img src="docs/media/hero.webp" width="100%" alt="Versecut drawing the same song in five different styles">
 
@@ -84,11 +85,11 @@ stops for full-screen apps, games and when the screen locks.
 
 | Platform | File | Requirements |
 |---|---|---|
-| **macOS** (Apple Silicon + Intel) | [`Versecut-0.1.0-mac.dmg`](https://github.com/emirberk04/versecut/releases/latest) | macOS 12+, system audio needs macOS 14.2+ |
-| **Windows** (x64) | [`Versecut-0.1.0-windows-setup.exe`](https://github.com/emirberk04/versecut/releases/latest) | Windows 10 / 11 |
+| **macOS** (Apple Silicon + Intel) | [`Versecut-mac.dmg`](https://github.com/emirberk04/versecut/releases/latest/download/Versecut-mac.dmg) | macOS 12+, system audio needs macOS 14.2+ |
+| **Windows** (x64) | [`Versecut-windows-setup.exe`](https://github.com/emirberk04/versecut/releases/latest/download/Versecut-windows-setup.exe) | Windows 10 / 11 |
 
 > [!NOTE]
-> The builds are not code-signed yet.
+> The builds are not code-signed yet. Step-by-step help: [emirberk04.github.io/versecut](https://emirberk04.github.io/versecut/#install).
 > **macOS:** open the app once, then *System Settings → Privacy & Security → Open Anyway*.
 > **Windows:** on the SmartScreen prompt click *More info → Run anyway*.
 
