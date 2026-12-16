@@ -10,8 +10,10 @@
 //   behaviour  joins all Spaces, stationary (Mission Control leaves it in place), ignores window
 //              cycling, never key / main, ignores the mouse, is not hidden with the app (⌘H).
 //   surface    WINDOW     the main window is visible → it shows the picture (wallpaper hidden)
-//              WALLPAPER  the main window is closed, minimized, hidden or fully occluded (other
-//                         Space, covered) and the wallpaper is wanted → the webview lives here
+//              WALLPAPER  the main window is closed, minimized or hidden, or it is out of sight (other
+//                         Space, covered) AND the desktop in front of the user is mostly free, and
+//                         the wallpaper is wanted → the webview lives here. Switching to a Space
+//                         another app fills leaves the picture in its window: nobody would see it.
 //              NONE       the main window is closed and no wallpaper is wanted → nothing draws
 //   fullscreen one window covers the display (below the camera housing on a notched display), or
 //              the wallpaper is not on the active Space (a fullscreen app's Space) → the page stops.
@@ -43,6 +45,12 @@ enum { SURFACE_WINDOW = 0, SURFACE_WALLPAPER = 1, SURFACE_NONE = 2 };
 
 /// the main window must be out of sight this long before the picture leaves it (window shuffling)
 static const NSTimeInterval kLeaveWindowAfter = 1.2;
+/// ... and this long when it is only on another Space or covered: the user is likely to come back, and
+/// every move of the webview costs a resize and up to two seconds of frozen picture
+static const NSTimeInterval kLeaveCoveredAfter = 3.0;
+/// the wallpaper is worth that move only while less than this share of the display is covered
+/// (= DESKTOP.lowEnter in renderMode.ts)
+static const float kWorthMoving = 0.6f;
 static const NSTimeInterval kFade = 0.8;
 /// the page needs a moment to draw at the display's size before the window fades in
 static const NSTimeInterval kFadeInDelay = 0.35;
@@ -245,6 +253,13 @@ static void setTimer(BOOL on) {
   }
 }
 
+/// The main window is out of sight for `gone` seconds. May the picture move to the desktop now?
+/// `put_away`: the user minimized or hid it (else it is on another Space or covered).
+static BOOL mayLeaveWindow(BOOL put_away, NSTimeInterval gone, float coverage, BOOL full) {
+  if (put_away) return gone >= kLeaveWindowAfter;
+  return gone >= kLeaveCoveredAfter && !full && coverage < kWorthMoving;
+}
+
 static void evaluate(void) {
   if (!gMain || !gWeb) return;
   BOOL visible = mainShows();
@@ -255,12 +270,20 @@ static void evaluate(void) {
   if (visible || gMainClosed) gMainSeen = YES;
   int want = visible ? SURFACE_WINDOW : gWanted ? SURFACE_WALLPAPER : gMainClosed ? SURFACE_NONE : SURFACE_WINDOW;
   if (!gMainClosed && (!gMainSeen || now < gReopenedUntil)) want = SURFACE_WINDOW;
+  BOOL waiting = NO;
   if (want == SURFACE_WALLPAPER && gSurface == SURFACE_WINDOW && !gMainClosed) {
-    // merely out of sight (another Space, covered, minimized): wait a moment before leaving it
+    // out of sight, not closed: the picture stays in its window until the desktop is worth it
+    // (the poll timer looks again: the windows on this Space may go away later)
+    BOOL putAway = gMain.isMiniaturized || NSApp.isHidden || !gMain.isVisible;
     NSTimeInterval gone = now - gMainHiddenSince;
-    if (gone < kLeaveWindowAfter) {
+    BOOL covered = NO;
+    float share = !putAway && gone >= kLeaveCoveredAfter ? measureCoverage(&covered) : 0;
+    if (!mayLeaveWindow(putAway, gone, share, covered)) {
       want = SURFACE_WINDOW;
-      dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)((kLeaveWindowAfter - gone + 0.05) * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ evaluate(); });
+      waiting = YES;
+      if (gone < kLeaveWindowAfter) {
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)((kLeaveWindowAfter - gone + 0.05) * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ evaluate(); });
+      }
     }
   }
   setSurface(want);
@@ -278,8 +301,8 @@ static void evaluate(void) {
       if (gWall.isVisible && !gWall.isOnActiveSpace) full = YES;
     }
   }
-  // polling only while the wallpaper surface exists (coverage, lock, sleep); otherwise events drive this
-  setTimer(gSurface == SURFACE_WALLPAPER);
+  // polling only while the wallpaper surface exists (coverage, lock, sleep) or waits for its turn; otherwise events drive this
+  setTimer(gSurface == SURFACE_WALLPAPER || waiting);
   report(coverage, full, locked, asleep, visible);
   if (getenv("SARKI_DESKTOP_DEBUG")) {
     NSLog(@"desktop: surface %d shown %d wallVisible %d occl %lu alpha %.2f level %ld appHidden %d policy %ld active %d web.window %@ frame %@",
