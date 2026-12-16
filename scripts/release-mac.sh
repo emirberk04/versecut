@@ -45,10 +45,8 @@ ditto -c -k --keepParent "$APP" "$STAGE/app.zip"
 notarize "$STAGE/app.zip"
 xcrun stapler staple "$APP"
 
-mkdir -p "$STAGE/dmg" release
-ditto "$APP" "$STAGE/dmg/Versecut.app"
-ln -s /Applications "$STAGE/dmg/Applications"
-hdiutil create -volname Versecut -srcfolder "$STAGE/dmg" -ov -format UDZO "$DMG"
+mkdir -p release
+scripts/dmg/make-dmg.sh "$APP" "$DMG" "Versecut $VERSION" # window layout and picture: scripts/dmg/
 codesign --timestamp --sign "$IDENTITY" "$DMG"
 notarize "$DMG"
 xcrun stapler staple "$DMG"

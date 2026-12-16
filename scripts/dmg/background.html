@@ -1,0 +1,35 @@
+<!doctype html><meta charset="utf-8">
+<!-- The picture behind the installer window (660 × 440 pt). Rendered to background.tiff by build-background.sh.
+     Finder draws the two icons (128 pt) and their names on top: app centred at 180,278 · Applications at 480,278.
+     Their names are black or white (the user's theme), so the ground under them must carry both: the brand orange. -->
+<style>
+@font-face { font-family: LG; src: url(../../public/fonts/LeagueGothic-Regular.ttf); }
+* { margin: 0 } body { width: 660px; height: 440px; overflow: hidden; background: #17100E }
+</style>
+<svg width="660" height="440" viewBox="0 0 660 440" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FB7A35"/><stop offset="1" stop-color="#E8481F"/></linearGradient>
+    <clipPath id="top"><path d="M0 0H660V68L0 178Z"/></clipPath>
+    <clipPath id="bot"><path d="M0 178L660 68V440H0Z"/></clipPath>
+    <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 .09  0 0 0 0 .05  0 0 0 0 .04  0 0 0 1.6 -.72"/></filter>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#3a0f04" flood-opacity=".35"/></filter>
+  </defs>
+  <rect width="660" height="440" fill="#17100E"/>
+  <path d="M0 178L660 68V440H0Z" fill="url(#g)"/>
+  <!-- the headline is cut by the same blade as the logo: the lower part slips along the cut -->
+  <g font-family="LG" font-size="150" text-anchor="middle" letter-spacing="3">
+    <g clip-path="url(#top)"><text x="322" y="156" fill="#FFF1DE" transform="translate(-3 .5)">DROP IT IN</text></g>
+    <g clip-path="url(#bot)"><text x="322" y="156" fill="#17100E" transform="translate(5 -.8)">DROP IT IN</text></g>
+  </g>
+  <!-- a record looks out of the sleeve (the app icon) -->
+  <g transform="translate(180 262)">
+    <circle r="62" fill="#17100E" filter="url(#soft)"/>
+    <g fill="none" stroke="#FFF1DE" stroke-opacity=".2"><circle r="58"/><circle r="53.5"/><circle r="49"/></g>
+    <path d="M-40 -43A59 59 0 0 1 -14 -57L-11 -47A48 48 0 0 0 -33 -35Z" fill="#FFF1DE" fill-opacity=".16"/>
+  </g>
+  <!-- from the record to the folder -->
+  <g fill="none" stroke="#17100E" stroke-width="9" stroke-linecap="butt" stroke-linejoin="miter">
+    <path d="M272 274C302 258 348 258 384 274"/><path d="M368 252L389 276L358 287"/>
+  </g>
+  <rect width="660" height="440" filter="url(#grain)" opacity=".17"/>
+</svg>
