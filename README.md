@@ -89,9 +89,9 @@ stops for full-screen apps, games and when the screen locks.
 | **Windows** (x64) | [`Versecut-windows-setup.exe`](https://github.com/emirberk04/versecut/releases/latest/download/Versecut-windows-setup.exe) | Windows 10 / 11 |
 
 > [!NOTE]
-> The builds are not code-signed yet. Step-by-step help: [emirberk04.github.io/versecut](https://emirberk04.github.io/versecut/#install).
-> **macOS:** open the app once, then *System Settings → Privacy & Security → Open Anyway*.
-> **Windows:** on the SmartScreen prompt click *More info → Run anyway*.
+> **macOS:** signed and notarized by Apple: drag it to Applications and open it. Allow *System Audio Recording* when asked.
+> **Windows:** the installer is not code-signed yet: on the SmartScreen prompt click *More info → Run anyway*.
+> Step-by-step help: [emirberk04.github.io/versecut](https://emirberk04.github.io/versecut/#install).
 
 Then just play a song in Apple Music or Spotify. Versecut picks it up within a second.
 
