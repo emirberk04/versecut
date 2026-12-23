@@ -1,5 +1,6 @@
 // Windows builds leave the macOS-only helpers (mediaremote adapter, process-tap targeting) unused
 #![cfg_attr(windows, allow(dead_code, unused_imports))]
+mod align;
 mod audio_tap;
 mod clip;
 mod desktop;
@@ -60,6 +61,10 @@ pub fn run() {
       lyrics_cache::lyrics_cache_get,
       lyrics_cache::lyrics_cache_put,
       test_log::test_log_append,
+      align::align_status,
+      align::align_install,
+      align::align_remove,
+      align::align_emit,
       launch_query,
       keep_awake::keep_awake,
       menu::menu_set_checked,

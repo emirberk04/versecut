@@ -35,7 +35,7 @@ function frame(over: Partial<DirectorFrame> = {}): DirectorFrame {
 }
 
 const drive = (over: Partial<SceneDrive> = {}): SceneDrive => ({
-  time: 10, travel: 8, energy: 0.5, level: 0.6, warm: 0.3, bass: 0.2, pulse: 0.1, spark: 0, treble: 0.2, calm: 0, text: 1, beat: 20, beatLocked: 1,
+  time: 10, travel: 8, energy: 0.5, level: 0.6, warm: 0.3, bass: 0.2, pulse: 0.1, snare: 0, story: { tide: 0.35, age: 0.2, turn: 0, hush: 0 }, spark: 0, treble: 0.2, calm: 0, text: 1, beat: 20, beatLocked: 1,
   textBox: [0, 0, 0.5, 0.18], textBoxSection: [0, 0, 0.5, 0.18], aspect: 16 / 9, ...over,
 });
 
@@ -331,12 +331,13 @@ describe('graphic scenes: hard cuts, beat-driven, seek-safe', () => {
   it('film-grit: back-beat flash and jitter only on 2 and 4 of a locked grid, short and capped', () => {
     const v = varyScene('film-grit', null, 3);
     const at = (beat: number, beatLocked = 1, calm = 0) => SCENES['film-grit'].params(drive({ beat, beatLocked, calm, level: 1 }), v);
-    expect(at(41).a[1]).toBeCloseTo(FILM_FLASH_MAX, 6);
-    expect(at(41.2).a[1]).toBeLessThan(FILM_FLASH_MAX * 0.01);
-    expect(at(40).a[1]).toBe(0);
-    expect(at(41, 0).a[1]).toBe(0);
-    expect(at(41, 1, 1).a[1]).toBeLessThan(FILM_FLASH_MAX * 0.3);
-    expect(backBeat(41.05, 1)).toBeLessThan(0.25);
+    // the drive counts beats so that every even one is a back-beat (package 22)
+    expect(at(40).a[1]).toBeCloseTo(FILM_FLASH_MAX, 6);
+    expect(at(40.2).a[1]).toBeLessThan(FILM_FLASH_MAX * 0.01);
+    expect(at(41).a[1]).toBe(0);
+    expect(at(40, 0).a[1]).toBe(0);
+    expect(at(40, 1, 1).a[1]).toBeLessThan(FILM_FLASH_MAX * 0.3);
+    expect(backBeat(40.05, 1)).toBeLessThan(0.25);
     for (let b = 0; b < 8; b += 0.05) expect(at(b).a[1]).toBeLessThanOrEqual(FILM_FLASH_MAX + 1e-9);
   });
 
@@ -354,14 +355,13 @@ describe('graphic scenes: hard cuts, beat-driven, seek-safe', () => {
     expect(SCENES['double-exposure'].params(drive({ warm: 0.7 }), dv).a[2]).toBe(0.7);
   });
 
-  it('glow-lines: one layout state per 4 bars (chorus) / 8 bars, breath on the downbeat only', () => {
+  it('glow-lines: one layout state per 4 bars (chorus) / 8 bars, the bass breathes the light', () => {
     const v = varyScene('glow-lines', null, 3);
     const p = (beat: number, level = 0.9) => SCENES['glow-lines'].params(drive({ beat, beatLocked: 1, level }), v).a;
     expect(Math.floor(p(15.9)[0])).toBe(0);
     expect(Math.floor(p(16)[0])).toBe(1);
     expect(Math.floor(p(16, 0.5)[0])).toBe(0);
-    expect(p(16)[1]).toBeCloseTo(1, 6);
-    expect(p(17)[1]).toBeLessThan(0.1);
+    expect(SCENES['glow-lines'].params(drive({ bass: 1 }), v).a[1]).toBeGreaterThan(p(16)[1]);
   });
 
   it('double-exposure silhouette follows the song motif, else the seed', () => {
@@ -543,27 +543,30 @@ describe('audio reaction and calm', () => {
     expect(calmTarget(frame({ trauma: 1 }))).toBe(1);
   });
 
-  it('calm scales every reaction down; no pulse without a locked grid', () => {
+  it('calm scales every reaction down; no pulse without a kick', () => {
     const env = new Envelopes();
     env.bass = 0.8; env.spark = 1;
     const sec = { warm: 0, level: 0.6 };
-    const f = frame({ beat: { ...frame().beat, pulse: 1 } });
+    const f = frame({ parts: { kick: 1, snare: 1, voice: 0, backbeat: 0 } });
     const free = computeDrive(f, sec, env, 0, 0.5);
     env.calm = 1;
     const calm = computeDrive(f, sec, env, 0, 0.5);
     expect(calm.bass).toBeLessThan(free.bass * 0.3);
     expect(calm.pulse).toBeLessThan(free.pulse * 0.3);
     expect(calm.spark).toBeLessThan(free.spark * 0.3);
-    expect(computeDrive(frame({ beat: { ...frame().beat, locked: false, pulse: 1 } }), sec, new Envelopes(), 0, 0.5).pulse).toBe(0);
+    expect(computeDrive(frame({ beat: { ...frame().beat, pulse: 1 } }), sec, new Envelopes(), 0, 0.5).pulse).toBe(0);
     expect(travelSpeed(0.6, 0.5, 1)).toBeLessThan(travelSpeed(0.6, 0.5, 0));
   });
 
-  it('envelopes never strobe: one loud frame does not jump the bass to 1; onsets spark and decay', () => {
+  it('envelopes never strobe: one loud frame does not jump the bass to 1; a sung hero sparks and decays, an onset does not', () => {
     const env = new Envelopes();
     const audio = { time: 0, rms: 1, bass: 1, mid: 0, treble: 0, onset: true, onsetStrength: 1 };
     env.step(frame({ audio }), 1 / 60);
     expect(env.bass).toBeLessThan(0.2);
-    expect(env.spark).toBe(1);
+    expect(env.spark).toBe(0);
+    const line = { heroWordIndex: 0, line: { words: [{ start: 20 }] }, plan: { intensity: 1 } } as unknown as DirectorFrame['lines'][number];
+    env.step(frame({ audio, lines: [line] }), 1 / 60);
+    expect(env.spark).toBeCloseTo(0.9, 6);
     for (let i = 0; i < 60; i++) env.step(frame({ audio: { ...audio, bass: 0, rms: 0, onset: false } }), 1 / 60);
     expect(env.spark).toBeLessThan(0.1);
   });
@@ -598,7 +601,7 @@ describe('scenes', () => {
     const v = varyScene('nebula', null, 1);
     expect(SCENES.nebula.params(drive({ level: 1, warm: 1 }), v).a[3]).toBeGreaterThan(SCENES.nebula.params(drive({ level: 0.5, warm: 0 }), v).a[3]);
     expect(SCENES.gradient.params(drive({ level: 1 }), v).a[2]).toBeGreaterThan(SCENES.gradient.params(drive({ level: 0.5 }), v).a[2]);
-    expect(SCENES['rain-glass'].params(drive({ level: 1 }), v).a[1]).toBeGreaterThan(SCENES['rain-glass'].params(drive({ level: 0.4 }), v).a[1]);
+    expect(SCENES['rain-glass'].params(drive({ story: { tide: 1, age: 0.6, turn: 0, hush: 0 } }), v).a[0]).toBeGreaterThan(SCENES['rain-glass'].params(drive({ story: { tide: 0.2, age: 0.1, turn: 0, hush: 0 } }), v).a[0]);
   });
 
   it('bass only breathes the light a little (no strobe)', () => {

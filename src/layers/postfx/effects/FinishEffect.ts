@@ -141,7 +141,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
   // grey while it decays; here the picture burns (gain) and the veil dies first, so contrast comes
   // back at once. Never brighter than the plain mix, which is what the flash governor budgets for.
   if (flash > 0.0) {
-    vec3 burnt = mix(min(c * (1.0 + 1.6 * flash), vec3(1.0)), vec3(1.0), flash * flash);
+    vec3 burnt = mix(min(c * (1.0 + 1.6 * flash), vec3(1.0)), vec3(1.0), 0.45 * flash * flash);
     c = min(burnt, mix(c, vec3(1.0), flash));
   }
   // VHS scanlines + a slow tape tracking band of noise rolling down the frame

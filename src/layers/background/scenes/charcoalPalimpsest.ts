@@ -64,15 +64,15 @@ vec3 sceneColor(vec2 p) {
     // what the cloth took from the line it spread around it
     smear = max(smear, m.y * mix(u_a.y, u_a.y * 0.35, step(0.999, left)) * (0.4 + 0.6 * keep));
   }
-  // the lyric is written over the sheet: the drawing stays faint under it
-  float k = mix(1.0, 0.85, (1.0 - textKeepOut(p, 0.03, 0.12)) * u_text);
-  mark *= k;
-  smear *= k;
+  // package 22, story: the hand presses harder as the song rises, the cloth wipes the sheet at its
+  // end; a hero word smudges the charcoal where it was said (dust pressed into the paper's tooth)
+  mark *= (0.7 + 0.3 * smoothstep(0.0, 0.6, TIDE)) * (1.0 - 0.65 * TURN);
+  smear = max(smear, (0.55 * wordWake(p, 0.22, 1.8) + 0.25 * wordGlow(p, 0.16)) * tooth * (0.6 + 0.8 * abs(rub)));
 
   // dark: charcoal ground, eraser lines.  paper: stock, charcoal lines.
   float gL = groundFor(top * 0.62, 0.22, 1.0);
   vec3 dGround = vec3(gL + u_b.w * (0.035 * cloud + 0.02 * rub) - 0.02 * (1.0 - tooth), mix(u_deepLab.yz, u_midLab.yz, 0.5) * 0.35);
-  vec3 dLine = vec3(mix(top, max(top, 0.97), textKeepOut(p, 0.015, 0.12)), u_glowLab.yz * 0.2);
+  vec3 dLine = vec3(topAt(p, 0.97), u_glowLab.yz * 0.2);
   vec3 dLab = mix(dGround, dLine, mark);
   dLab.x += (dLine.x - dGround.x) * 0.42 * smear * (1.0 - mark);
   vec3 pGround = vec3(0.925 + u_b.w * (0.022 * cloud + 0.012 * rub) - 0.018 * (1.0 - tooth), ceilLab().yz * 0.08 + vec2(0.002, 0.014));

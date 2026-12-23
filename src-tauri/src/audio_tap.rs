@@ -861,6 +861,16 @@ pub fn start(_app: AppHandle, _state: TapState) {}
 
 /// Ask for the tap. `prompt` = the system permission dialog may be shown (once per launch) when
 /// the state is "not determined"; without it an undetermined state just stays reported.
+/// The word aligner needs the same system version (align.rs).
+#[cfg(target_os = "macos")]
+pub fn system_supported() -> bool {
+  native::supported()
+}
+#[cfg(not(target_os = "macos"))]
+pub fn system_supported() -> bool {
+  false
+}
+
 #[tauri::command]
 pub fn audio_tap_start(state: tauri::State<'_, TapState>, prompt: bool) -> TapStatus {
   #[cfg(target_os = "macos")]

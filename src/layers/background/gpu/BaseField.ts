@@ -18,6 +18,7 @@ import { PAPER_GLSL } from '../../shared/palette';
 import { BASE_HEADER, BASE_MAIN, BASE_VERTEX, NOISE } from '../glsl';
 import { LIVE_FLOATS, type SceneDef, type SceneTexture } from '../scenes/types';
 import type { BgView, WorldTurn } from './view';
+import { WORD_SLOTS } from '../wordHits';
 
 /** RT covers this much more than the screen (camera delta between update and draw) */
 export const OVERSCAN = 1.08;
@@ -53,6 +54,12 @@ export interface BaseUniformValues {
   a: [number, number, number, number];
   b: [number, number, number, number];
   seed: [number, number, number, number];
+  /** package 22: tide, age, turn, hush (../story.ts) */
+  story: [number, number, number, number];
+  snare: number;
+  /** package 22: the sung words (../wordHits.ts) */
+  words: Float32Array;
+  wordHalf: Float32Array;
   /** Stage 6D: light-paper amount 0..1 (only scenes with meta.paperNative read it) */
   paper?: number;
 }
@@ -79,7 +86,8 @@ export class BaseInstance {
         u_deep: v3(), u_mid: v3(), u_accent: v3(), u_glow: v3(),
         u_deepLab: v3(), u_midLab: v3(), u_accentLab: v3(), u_glowLab: v3(),
         u_time: f(), u_travel: f(), u_energy: f(), u_level: f(), u_warm: f(), u_bass: f(), u_pulse: f(), u_spark: f(),
-        u_treble: f(), u_calm: f(), u_text: f(), u_beat: f(), u_beatLocked: f(),
+        u_treble: f(), u_calm: f(), u_text: f(), u_beat: f(), u_beatLocked: f(), u_snare: f(), u_story: { value: new Vector4(0.35, 0.2, 0, 0) },
+        u_words: { value: new Float32Array(WORD_SLOTS * 4) }, u_wordHalf: { value: new Float32Array(WORD_SLOTS * 2) },
         u_tex: { value: BLACK }, u_texInfo: { value: new Vector4() }, u_dyn: { value: BLACK }, u_live: { value: new Float32Array(LIVE_FLOATS) }, u_textBox: { value: new Vector4(0, 0, 0.5, 0.18) },
         u_a: { value: new Vector4() }, u_b: { value: new Vector4() }, u_seed: { value: new Vector4() },
         u_halfSize: { value: new Vector2(1, 0.5) }, u_view: { value: new Vector3(0, 0, 1) }, u_roll: f(), u_paper: f(),
@@ -115,6 +123,10 @@ export class BaseInstance {
     u.u_text.value = v.text;
     u.u_beat.value = v.beat;
     u.u_beatLocked.value = v.beatLocked;
+    u.u_snare.value = v.snare;
+    (u.u_story.value as Vector4).set(...v.story);
+    u.u_words.value = v.words;
+    u.u_wordHalf.value = v.wordHalf;
     (u.u_textBox.value as Vector4).set(...v.textBox);
     (u.u_a.value as Vector4).set(...v.a);
     (u.u_b.value as Vector4).set(...v.b);

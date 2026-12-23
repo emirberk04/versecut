@@ -10,6 +10,9 @@
 // ceiling lightness, blended — never a jump.
 // Reaction: plates jitter by a pixel or two on every beat (only on a locked grid); grain and
 // paper tooth re-seed at 12 fps ("on twos"); the chorus lays the inks on thicker.
+// Story (package 22): drum after drum. The verse is one ink on bare stock, the second and third drums join as
+// the song grows; after the last chorus they leave again. Ink gathers round the word being sung.
+// The plates slip on the snare, not on every beat.
 import type { SceneDef } from './types';
 
 const fragment = /* glsl */ `
@@ -79,7 +82,7 @@ vec3 sceneColor(vec2 p) {
   float tooth = hash12(gp * 0.5 + 17.0 + fract(st * 0.21) * 577.0);
 
   // plate offsets: fixed per song (misregistration) + a tiny new jitter on every beat
-  float jk = u_beatLocked > 0.5 ? floor(u_beat) : floor(u_time * 1.5);
+  float jk = u_beatLocked > 0.5 ? floor(u_beat * 0.5) : floor(u_time * 0.75);
   vec2 j1 = (hash22(vec2(jk, 1.0) + u_b.xy) - 0.5) * u_b.z;
   vec2 j2 = (hash22(vec2(jk, 2.0) + u_b.yx) - 0.5) * u_b.z;
   vec2 o1 = vec2(u_a.y, -0.6 * u_a.y) + j1;
@@ -90,9 +93,14 @@ vec3 sceneColor(vec2 p) {
   float dens = u_a.z;
   float g = u_a.w;
   // plate 2 shares plate 1's layout seed with a shift, so the inks overlap (overprint colour)
-  float r1 = ink(blobs(p + o1, u_b.x * 10.0, t), 0.55, grain * g, mottle, 1.0);
+  float voice = 0.3 * wordGlow(p, 0.2) + 0.45 * wordWake(p, 0.3, 1.2);
+  float two = smoothstep(0.12, 0.5, TIDE + 0.25 * AGE) * (1.0 - 0.8 * TURN);
+  float three = smoothstep(0.45, 0.8, TIDE);
+  float r1 = ink(blobs(p + o1, u_b.x * 10.0, t) + voice, 0.55, grain * g, mottle, 1.0);
   float r2 = ink(blobs(p * 0.92 + o2 + vec2(0.22, -0.1), u_b.x * 10.0, t * 0.85), 0.5, hash12(gp + 3.3) * g, 1.0 - mottle, 1.0);
   float r3 = ink(blobs(p * 1.3 - o1, u_b.y * 7.0 + 9.0, t * 1.2), 1.0 - 0.4 * u_b.w, hash12(gp + 7.7) * g, mottle, 1.0);
+  r2 *= two;
+  r3 *= three;
   float c1 = r1 * dens, c2 = r2 * dens, c3 = r3 * dens;
 
   // inks: the cover's accent / glow / mid pushed towards riso fluoro (more chroma); a cover

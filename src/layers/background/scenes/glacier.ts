@@ -10,6 +10,9 @@
 // Reaction: the chorus heats the sky (warmth), the section level lifts the far light; bass only
 // thickens the snow haze at the foot. Behind the lyric the painting is not cut: its tones stay
 // under the ceiling and move closer together (never a hole in the range).
+// Story (package 22): a polar day. Dark ice at first; the snow comes in with the chorus and stops in the
+// bridge, the ice gives way a little all song long, and after the last chorus the sun stands behind
+// the range. A hero word catches the peaks like light through a gap in the clouds.
 import type { SceneDef } from './types';
 
 export const GLACIER_RANKS = 4;
@@ -50,7 +53,7 @@ vec3 sceneColor(vec2 p) {
   float horizon = -0.2;
   float sy = clamp((p.y - horizon) / 0.7, 0.0, 1.0);
   float scrape = gnoise(vec2(p.x * 1.3 + u_b.y * 9.0, p.y * 46.0)) * 0.5 + gnoise(vec2(p.x * 4.0, p.y * 150.0 + 3.0)) * 0.25;
-  float heat = (1.0 - smoothstep(0.0, 0.75, sy + scrape * 0.14)) * (0.45 + 0.55 * u_a.z);
+  float heat = (1.0 - smoothstep(0.0, 0.75, sy + scrape * 0.14)) * (0.3 + 0.55 * u_a.z + 0.25 * AGE + 0.3 * TURN);
   vec3 skyTop = vec3(max(0.03, u_deepLab.x * 0.55), u_deepLab.yz * 0.9);
   vec3 skyHot = inkAt(vec3(u_accentLab.x, u_accentLab.yz * 1.25), min(top * 0.9, max(u_accentLab.x, 0.3)), 0.07);
   vec3 lab = mix(skyTop, skyHot, heat);
@@ -58,6 +61,10 @@ vec3 sceneColor(vec2 p) {
   float smoke = smoothstep(0.1, 0.5, gnoise(vec2(p.x * 0.9 - u_a.x * 0.01, p.y * 5.0 + u_b.x * 7.0)) + 0.35 * scrape) * smoothstep(0.1, 0.45, sy);
   lab = mix(lab, vec3(skyTop.x * 0.6, skyTop.yz), smoke * 0.7);
 
+  // northern light: the wave a hero word leaves in the sky
+  lab = lightUp(lab, 0.3 * wordRings(p * vec2(1.0, 0.8), 0.35, 0.09) * smoothstep(0.0, 0.3, sy));
+  // the sun behind the range
+  lab = lightUp(lab, 0.85 * TURN * exp(-dot(p - vec2(0.2, horizon + 0.12), p - vec2(0.2, horizon + 0.12)) * 9.0));
   vec3 ice = vec3(free, u_glowLab.yz * 0.3);
   vec3 shade = vec3(max(0.05, u_deepLab.x * 0.9), u_deepLab.yz * 1.3 + (u_midLab.yz - u_deepLab.yz) * 0.4);
   // far to near
@@ -66,7 +73,7 @@ vec3 sceneColor(vec2 p) {
     float depth = i / float(${GLACIER_RANKS} - 1);          // 0 far … 1 near
     float x = p.x + u_a.x * (0.004 + 0.012 * depth) * (mod(i, 2.0) < 0.5 ? 1.0 : -0.7);
     float base = horizon - 0.02 - 0.085 * i;
-    float amp = 0.36 - 0.05 * i;
+    float amp = (0.36 - 0.05 * i) * (1.0 - 0.22 * AGE);
     vec4 R = rangeAt(vec2(x, 0.0), i);
     float hy = base + amp * R.x;
     float in1 = 1.0 - aastep(hy, p.y);
@@ -83,6 +90,7 @@ vec3 sceneColor(vec2 p) {
     float knife = gnoise(vec2(fall * 30.0 + i * 9.0, (p.y - dir * p.x * 0.5) * 3.5)) + 0.5 * gnoise(vec2(fall * 95.0, p.y * 9.0 + i));
     // rock breaks through the lit plane, ice is caught in the shadow one
     float lit = mix(smoothstep(0.1, 0.34, knife * u_b.z + 0.04) * 0.6, 1.0 - 0.75 * smoothstep(0.12, 0.4, knife * u_b.z + 0.1 * depth), side);
+    lit = min(1.0, lit * (1.0 + 0.9 * wordWake(p, 0.4, 1.3) + 0.35 * wordGlow(p, 0.3)));
     lit *= 1.0 - 0.55 * smoothstep(0.06, 0.34, below + knife * 0.04);
     vec3 body = mix(shade, ice, lit * (0.6 + 0.4 * mix(u_a.w, 1.0, depth)));
     // aerial perspective: far ranks take the sky's tone
@@ -103,6 +111,7 @@ export const glacierScene: SceneDef = {
   meta: {
     id: 'glacier', label: 'Buzul', mood: 'alternatif, art-rock, IDM, ambient; soğuk, melankolik, yalnız', resolution: 0.5, rtMax: 1800, fog: 0.5,
     upright: true, families: ['dreamy', 'cinematic'],
+    light: (d) => [0.2, -0.12, 0.3 + 0.3 * d.warm + 0.4 * d.story.turn],
   },
   fragment,
   params(d, v) {
@@ -112,7 +121,7 @@ export const glacierScene: SceneDef = {
     };
   },
   particles: (v) => ({
-    mode: 'snow', count: 500, size: [0.0015, 0.004], opacity: 0.3, colors: ['glow', 'text'], speed: 0.5 * v.speed,
+    mode: 'snow', count: 500, size: [0.0015, 0.004], opacity: 0.3, colors: ['glow', 'text'], speed: 0.7 * v.speed, tide: [0.05, 1],
   }),
   motifs: (v) => ({
     mode: 'snow', count: 40, size: [0.005, 0.009], opacity: 0.12, colors: ['glow', 'text'], speed: 0.8 * v.speed,

@@ -45,6 +45,7 @@ import { payoffHold, payoffImpact } from '../../plan/payoff';
 import { planStyle } from '../../plan/profile';
 import { applyViewWindow, liveView } from '../../stage/viewInset';
 import { getSceneLink, type SceneLink } from '../shared/sceneLink';
+import { litRoles } from './litRoles';
 import { PEN_META, choosePen, type PenId } from './pens';
 
 /** Stage 6E: decor items on screen at once (both lines of a transition together) */
@@ -296,7 +297,8 @@ export class DecorLayer implements Layer {
     const dark = frameDark(frame);
     const room1 = lightRoom(frame);
     if (frame.jumped) { this.missed.clear(); this.begun.clear(); }
-    const roles = this.store.roles;
+    // package 22: the drawings take the light of the frame too (a hair of its colour in every ink)
+    const roles = litRoles(this.store.roles, this.sceneLink?.light ?? null, this.store.paper);
     const seen = new Set<number>();
     const infos: string[] = [];
     // ≤ MAX_DECOR_ON_SCREEN items at once: the leaving line keeps what it shows (it fades in the
@@ -324,7 +326,7 @@ export class DecorLayer implements Layer {
       this.scene.add(this.emblemItem.object);
     }
     // cover pieces on screen (a plate / a collage) take one slot too
-    let room = MAX_DECOR_ON_SCREEN - (appShown ? 1 : 0) - Math.min(1, this.cover?.pieces ?? 0);
+    let room = MAX_DECOR_ON_SCREEN - (appShown && !this.sceneLink?.sculpture ? 1 : 0) - Math.min(1, this.cover?.pieces ?? 0);
     const coverRects = (this.cover?.rects ?? []) as Rect[];
     const emblemFamily = this.emblem.choice ? this.familyOf(this.emblem.choice.conceptId) : null;
     const allRects: Rect[] = [];
@@ -395,6 +397,8 @@ export class DecorLayer implements Layer {
           }
           this.begun.add(ikey);
         }
+        // the song's sculpture is the big image: no second one beside it
+        if (cue.kind === 'silhouette' && this.sceneLink?.sculpture) item.object.visible = false;
         const occ = item.occupied?.();
         if (occ) obstacles.push(occ);
         if (item.object.visible) room--;
@@ -403,7 +407,9 @@ export class DecorLayer implements Layer {
       }
     }
     // the emblem: screen-locked beside the lyric, kept off every word on screen
-    if (this.emblemItem) {
+    const sculpture = (!!this.sceneLink?.sculpture || !!this.sceneLink?.finale) && !getMotionOverrides().emblem;
+    if (this.emblemItem && sculpture) this.emblemItem.object.visible = false;
+    else if (this.emblemItem) {
       this.emblemItem.update({
         time: frame.time, aspect, roles, textBox: tb, sectionBox: sb, wordRects: coverRects.length ? [...allRects, ...coverRects] : allRects,
         calm: pulse > 0.02 ? 0 : this.calm, dim: dim * room1, pulse, jumped: frame.jumped, moment: emblemMoment,

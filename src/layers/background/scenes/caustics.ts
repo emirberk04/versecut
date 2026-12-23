@@ -12,6 +12,9 @@
 // Reaction: the section level sharpens and lifts the net (more light in the water), bass deepens
 // the swell slightly; nothing flashes, nothing happens on the beat.
 // Colour: water between the cover's deep and mid, light in its glow — never an invented blue.
+// Story (package 22): a dive. Deep and dim in the first verse, a storm of light in the chorus, still water in
+// the bridge; after the last chorus we come up towards the surface. A hero word drops into the
+// water: a ring of light runs over the floor and the bubbles rise.
 import type { SceneDef } from './types';
 
 export const CAUSTIC_WAVES = 9;
@@ -48,7 +51,7 @@ vec3 causticAt(vec2 q, float far) {
 }
 
 vec3 sceneColor(vec2 p) {
-  float hz = u_b.w;
+  float hz = u_b.w - 0.42 * TURN;
   float top = topAt(p, 0.86);
   vec3 far = vec3(max(0.06, mix(u_deepLab.x, u_midLab.x, 0.45) * 0.85), mix(u_deepLab.yz, u_midLab.yz, 0.6) * 1.1);
   vec3 near = vec3(max(0.05, u_deepLab.x * 0.75), u_deepLab.yz * 1.15);
@@ -79,6 +82,7 @@ vec3 sceneColor(vec2 p) {
     vec3 net = clamp((L - 0.75) * 0.42, 0.0, 1.0);
     net = net * net * (3.0 - 2.0 * net);
     float m = net.g * u_a.z * (1.0 - 0.45 * lane);
+    m = clamp(m * (1.0 + 0.8 * wordWake(p, 0.35, 1.0)) + (0.25 + 0.75 * net.g) * 0.75 * wordRings(p, 0.38, 0.05), 0.0, 1.0);
     lab = mix(floorLab, light, m);
     // the hair of colour at a fold: warm on one side, cool on the other
     lab.yz += (net.r - net.b) * u_a.z * vec2(0.035, 0.05) * textKeepOut(p, 0.0, 0.2);
@@ -95,6 +99,7 @@ vec3 sceneColor(vec2 p) {
   // light standing in the water: a few broad shafts, slanting, very faint
   float sl = p.x + (p.y - 0.5) * 0.35;
   float shaft = smoothstep(0.05, 0.5, gnoise(vec2(sl * 2.6 + u_b.x * 11.0, u_a.x * 0.11)) + 0.4 * gnoise(vec2(sl * 7.0, u_a.x * 0.17 + 4.0)));
+  lab = lightUp(lab, 0.16 * wordGlow(p, 0.25));
   lab.x += shaft * 0.085 * u_a.z * smoothstep(-0.5, 0.45, p.y) * (1.0 - 0.6 * textHold());
   lab.x = min(lab.x, top);
   return oklabToLinear(lab);
@@ -105,17 +110,18 @@ export const causticsScene: SceneDef = {
   meta: {
     id: 'caustics', label: 'Su altı ışığı', mood: 'rüya, su, derinlik; sakin R&B, dream pop, melodik rap', resolution: 0.55, rtMax: 1900, fog: 0.35,
     upright: true, families: ['dreamy', 'cinematic'],
+    light: (d) => [0, 0.5, 0.35 + 0.35 * d.story.tide],
   },
   fragment,
   params(d, v) {
     return {
-      a: [d.time * 0.62 * (0.8 + 0.3 * v.speed) + 40 * v.r[0], 1.2 + 0.25 * d.level + 0.12 * d.bass, 0.42 + 0.58 * d.level, 1.05 + 0.3 * v.warp],
+      a: [d.time * 0.62 * (0.8 + 0.3 * v.speed) + 40 * v.r[0], 1.2 + 0.25 * d.level + 0.12 * d.bass, 0.22 + 0.4 * d.level + 0.38 * d.story.tide, 1.05 + 0.3 * v.warp],
       b: [v.r[0], v.r[1], (v.r[2] < 0.5 ? -1 : 1) * (0.75 + 0.5 * v.r[3]), 0.09],
     };
   },
   // air: a few bubbles on their way up (rising dust), slow; more of them where the song is warm
   particles: (v) => ({
-    mode: 'dust', count: 60, size: [0.0015, 0.005], opacity: 0.16, colors: ['glow', 'text'], speed: 0.4 * v.speed, lift: 1,
+    mode: 'dust', count: 60, size: [0.0015, 0.005], opacity: 0.16, colors: ['glow', 'text'], speed: 0.4 * v.speed, lift: 1, tide: [0.4, 1],
   }),
   motifs: () => ({
     mode: 'twinkle', count: 4, size: [0.002, 0.004], opacity: 0.05, colors: ['glow', 'text'], speed: 0.5,

@@ -13,6 +13,8 @@
 // Reaction: bass breathes the inner corona, nothing beats. The bead is a small point of light,
 // not a full-frame flash.
 // Behind the lyric every light stays under the ceiling; the disc itself is the calm ground.
+// Story (package 22): one eclipse. The blade thins as the song goes on, totality is the chorus; after the last
+// one the moon leaves and the whole sun stands there. A hero word blows the corona outwards.
 import type { SceneDef, SceneLive, SceneLiveInput } from './types';
 
 /** disc radius, screen heights */
@@ -32,7 +34,7 @@ vec3 sceneColor(vec2 p) {
   // the moon: a touch larger than the sun; off centre along a shallow path while partial
   float side = u_live[0] < 0.0 ? -1.0 : 1.0;
   vec2 path = normalize(vec2(side, 0.34 * side));
-  float off = (1.0 - tot) * 0.15;
+  float off = (1.0 - tot) * mix(0.26, 0.13, smoothstep(0.0, 0.5, AGE)) + 1.7 * TURN;
   vec2 qm = q / R - path * off;
   float dm = length(qm) - 1.018;
   float px = max(fwidth(p.x), 1e-4) / R;
@@ -61,12 +63,13 @@ vec3 sceneColor(vec2 p) {
   float s3 = gnoise(dir * 24.0 + vec2(rr * 0.35, 0.0) + u_b.xy * 5.0);
   float s4 = gnoise(dir * 70.0 + vec2(0.0, rr * 0.6));
   float reach = 0.62 + 1.15 * eq * (0.65 + 0.9 * s1) + 0.35 * s2;   // how far this ray carries
-  float x = (rr - 1.0) / max(0.18, reach);
+  float gust = wordHit();
+  float x = (rr - 1.0) / max(0.18, reach * (0.75 + 0.3 * TIDE + 0.45 * gust));
   float fall = exp(-x * 2.5) * 0.75 + 0.55 * exp(-(rr - 1.0) * 13.0);
   float fil = 1.0 + (0.55 * s3 + 0.4 * s4) * smoothstep(0.02, 0.5, rr - 1.0) + 0.45 * s2;
   float cor = clamp(fall * fil, 0.0, 1.0);
   float outside = smoothstep(-px, px * 2.0, dm);
-  cor *= outside * u_b.z * mix(0.1, 1.0, tot * tot);
+  cor *= outside * u_b.z * mix(0.1 + 0.25 * gust, 1.0, tot * tot);
   vec3 corLab = vec3(mix(skyLab.x, top, pow(cor, 0.72)), u_glowLab.yz * 0.38);
   lab = mix(lab, corLab, smoothstep(0.0, 0.35, cor));
 
@@ -141,6 +144,7 @@ export const eclipseTotalityScene: SceneDef = {
   meta: {
     id: 'eclipse-totality', label: 'Tutulma', mood: 'dramatik, görkemli, karanlık; sinematik pop, alternatif, trap balad', resolution: 0.6, rtMax: 2000, fog: 0.15,
     upright: true, families: ['cinematic', 'neon'],
+    light: (d, p) => [p.a[0], p.a[1], 0.4 + 0.4 * d.warm],
   },
   fragment,
   params(d, v) {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { splitLineIntoWords } from '../core/timing/wordTiming';
 import type { LyricWord } from '../core/types';
+import { setLyricLanguage } from '../core/text/language';
 import { detectLineVocals, stretchVowel, vocalClock, vocalSpan } from './vocal';
 
 type Frag = [string, number, number];
@@ -98,6 +99,10 @@ describe('vocal styles: held', () => {
     expect(range('baby')).toBe('y');
     expect(range('"night!"')).toBe('i');
     expect(stretchVowel('mm')).toBeUndefined();
+    setLyricLanguage(['gece kadın bir gün için değil sevgilim', 've ben sana geldim çok güzel']);
+    expect(['gece', 'kadın', 'gün', 'ayı', 'gözüm'].map(range)).toEqual(['e', 'ı', 'ü', 'ı', 'ü']);
+    expect(stretchVowel('gece')).toEqual([3, 4]);
+    setLyricLanguage([]);
   });
 });
 

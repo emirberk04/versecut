@@ -155,6 +155,63 @@ float centreMaskAt(vec2 p) {
 vec2 followView(float share) { return rotA(u_view.xy, -g_up) * share; }
 // a row of things without end: the copy of x (period P) nearest to the middle of the view
 float nearCopy(float x, float P) { return x + P * floor((followView(1.0).x + g_pan - x) / P + 0.5); }
+// ---- package 22: the sung words in the scene. wordD: distance (screen heights) of a scene-plane
+// point to word i's box; wordGlow: the light of the word being sung; wordRings: a wave leaving
+// every hero word (outside its box); wordWake: what a hero word stirred up around it, dying away
+#define TIDE u_story.x
+#define AGE u_story.y
+#define TURN u_story.z
+#define HUSH u_story.w
+float wordD(vec2 p, int i) { return max(0.0, sdBox2(toScreen(p) - u_words[i].xy, max(u_wordHalf[i] * vec2(0.92, 0.6) - 0.02, vec2(0.0))) - 0.02); }
+vec2 wordAt(int i) { float c = cos(u_roll), sn = sin(u_roll); return viewToWorld(mat2(c, sn, -sn, c) * u_words[i].xy / u_view.z + u_view.xy); }
+// round, never the shape of the box: distance from the word in units of its own size + r
+float wordE(vec2 p, int i, float r) { vec2 e = (toScreen(p) - u_words[i].xy) / (u_wordHalf[i] * vec2(0.7, 0.4) + r); return dot(e, e); }
+float wordGlow(vec2 p, float r) { return u_words[0].w * exp(-wordE(p, 0, r)); }
+// the moment a hero word lands: 1, gone in ~0.4 s
+float wordHit() {
+  float s = 0.0;
+  for (int i = 1; i < 4; i++) s = max(s, u_words[i].w * exp(-u_words[i].z * 5.0) * step(u_words[i].z, 4.5));
+  return s;
+}
+float wordRings(vec2 p, float speed, float width) {
+  float s = 0.0;
+  for (int i = 1; i < 4; i++) {
+    vec4 w = u_words[i];
+    if (w.w <= 0.0 || w.z > 4.5) continue;
+    float d = (wordD(p, i) - w.z * speed) / (width * (1.0 + 0.8 * w.z));
+    s += w.w * exp(-d * d) * exp(-w.z * 1.3);
+  }
+  return s;
+}
+float wordWake(vec2 p, float r, float life) {
+  float s = 0.0;
+  for (int i = 1; i < 4; i++) {
+    vec4 w = u_words[i];
+    if (w.w <= 0.0 || w.z > 4.5) continue;
+    s += w.w * exp(-wordE(p, i, r * (0.35 + 0.65 * (1.0 - exp(-3.0 * w.z))))) * exp(-w.z / life) * smoothstep(0.0, 0.08, w.z);
+  }
+  return min(1.5, s);
+}
+// four-point sparkles that pop round a hero word
+float wordStars(vec2 p) {
+  vec2 s = toScreen(p);
+  float o = 0.0;
+  for (int i = 1; i < 4; i++) {
+    vec4 w = u_words[i];
+    if (w.w <= 0.0 || w.z > 1.2) continue;
+    for (int j = 0; j < 4; j++) {
+      vec2 h = hash22(vec2(float(j) * 5.1 + 2.0, floor(w.x * 50.0) + float(i)));
+      float a = 6.2831853 * (float(j) + 0.2 + 0.6 * h.x) / 4.0;
+      vec2 c = w.xy + (u_wordHalf[i] + 0.05 + 0.04 * h.y) * vec2(cos(a), sin(a));
+      float t = w.z - 0.05 * float(j);
+      float R = (0.03 + 0.03 * h.y) * smoothstep(0.0, 0.08, t) * smoothstep(0.9, 0.35, t);
+      if (R <= 0.002) continue;
+      vec2 q = abs(s - c) / R;
+      o = max(o, 1.0 - smoothstep(0.92, 1.08, sqrt(q.x) + sqrt(q.y)));
+    }
+  }
+  return o;
+}
 float smin(float a, float b, float k) {
   float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
   return mix(b, a, h) - k * h * (1.0 - h);
@@ -174,6 +231,10 @@ float paperFloorL() { return clamp(1.08 - 0.95 * ceilLab().x, 0.04, 0.965); }
 // a paper tone lifted towards the floor, the same all over the sheet
 vec3 paperGuard(vec3 lab, vec2 p) {
   return vec3(mix(lab.x, max(lab.x, paperFloorL() + 0.01), 0.7), lab.yz);
+}
+// light added to a tone: up to the ceiling, in the palette's glow (a word shines, it never dims)
+vec3 lightUp(vec3 lab, float k) {
+  return mix(lab, vec3(max(lab.x, ceilLab().x), mix(lab.yz, u_glowLab.yz, 0.6)), clamp(k, 0.0, 1.0));
 }
 // cap an OKLab colour's lightness to a share of the ceiling (keeps hue + chroma)
 vec3 capL(vec3 lab, float k) { return vec3(min(lab.x, ceilLab().x * k), lab.yz); }
@@ -224,6 +285,10 @@ uniform sampler2D u_dyn;   // package 11D: a live scene's data texture (SceneDef
 uniform float u_live[40];  // package 11D: a live scene's per-frame numbers (scenes/types.ts LIVE_FLOATS)
 uniform vec4 u_textBox;    // lyric on screen (smoothed): centre xy, half size zw, screen heights, +y up
 uniform vec4 u_seed;
+uniform float u_snare;     // package 22: the snare (cuts); u_pulse is the kick (movement), u_bass the light
+uniform vec4 u_story;      // package 22: x tide, y age, z turn, w hush (story.ts)
+uniform vec4 u_words[4];   // package 22: x, y (screen heights), seconds since sung, strength; [0] = the word being sung, [1..3] hero words
+uniform vec2 u_wordHalf[4];
 uniform float u_paper;     // Stage 6D: light-paper amount, paper-native scenes only (meta.paperNative)
 uniform vec2 u_halfSize;   // half extent of the RT in screen-height units (aspect × overscan)
 uniform vec3 u_view;       // x, y offset (scene plane), zoom
@@ -249,6 +314,8 @@ export const BASE_MAIN = /* glsl */ `
 void main() {
   vec2 s = (v_uv - 0.5) * 2.0 * u_halfSize;
   float c = cos(u_roll), sn = sin(u_roll);
+  // the kick pushes the picture towards us (and only the picture: the type stays with the voice)
+  s *= 1.0 - 0.014 * u_pulse;
   vec2 p = mat2(c, sn, -sn, c) * s / u_view.z + u_view.xy;
   g_pan = u_turn.x;
   g_up = u_up.x;

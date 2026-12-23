@@ -13,6 +13,9 @@
 // to the flash governor), it turns with song time; bass swells the diodes a little. Two hazy
 // beams cross above the wall and swap on the bar of a locked grid — a slow cross-over, no strobe.
 // Behind the lyric the wall is dimmed to the ceiling, never cut out.
+// Story (package 22): a show. A dark wall with a low wash in the verse, the object at full light in the
+// chorus, darkness in the bridge; at the end the wall goes off module by module. The voice plays on
+// the wall: a wave of lit diodes runs out from every hero word.
 import type { SceneDef } from './types';
 
 /** diodes per screen height */
@@ -114,10 +117,12 @@ vec3 sceneColor(vec2 p) {
   float wash = 0.3 * exp(-pow((wq.y + 0.34) / 0.3, 2.0)) * (0.65 + 0.35 * sin(wq.x * 1.7 + u_time * 0.21 + u_b.x * 6.0))
              + 0.13 * smoothstep(0.35, 1.0, sin(wq.y * 9.0 - u_time * 0.5 + 1.5 * sin(wq.x * 1.3)));
   wash *= 0.55 + 0.45 * u_a.z;
+  pic *= (0.45 + 0.6 * smoothstep(0.0, 0.6, TIDE)) * (1.0 - 0.6 * HUSH);
+  wash += 0.6 * wordRings(cc, 0.75, 0.05) + 0.22 * wordGlow(cc, 0.16);
   pic.y = max(pic.y, wash * (1.0 - smoothstep(0.0, 0.25, pic.x + pic.y)));
   // modules of 16 × 16 diodes: no two are calibrated quite alike, a hairline seam between them
   vec2 mod16 = floor(cell / 16.0);
-  float cal = 0.93 + 0.14 * hash12(mod16 + 3.0);
+  float cal = (0.93 + 0.14 * hash12(mod16 + 3.0)) * mix(1.0, 0.08, smoothstep(-0.03, 0.03, TURN * 0.78 - hash12(mod16 + 9.0)));
   vec2 ms = abs(fract(cell / 16.0 + 0.5 / 16.0) - 0.5);
   float seam = 1.0 - 0.35 * step(0.46, max(ms.x, ms.y));
   float bright = clamp((pic.x * (1.1 + 0.3 * u_a.z) + pic.y) * cal, 0.0, 1.0);
@@ -178,6 +183,7 @@ export const stageLedScene: SceneDef = {
   meta: {
     id: 'stage-led', label: 'LED sahne', mood: 'rap, trap, elektronik, arena pop; büyük, canlı, gece', resolution: 0.75, rtMax: 2400, fog: 0.2,
     upright: true, families: ['neon', 'raw'],
+    light: (d) => [0, 0.05, 0.3 + 0.5 * d.story.tide],
     cut: { key: (p) => p.a[1], delta: 0.08 },
   },
   fragment,

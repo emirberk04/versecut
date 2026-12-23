@@ -81,6 +81,8 @@ export interface UIContext {
     /** keep the playing song's audio in memory for instant export */
     setKeep(on: boolean): void;
   };
+  /** measured word times (src/core/align): the optional model behind them; absent = not offered */
+  wordSync?: import('../core/align/native').AlignModel;
   shell?: {
     settings(): ShellSettings;
     update(patch: Partial<ShellSettings>): void;

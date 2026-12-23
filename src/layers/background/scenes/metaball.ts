@@ -10,6 +10,9 @@
 // keeps a groove instead of moving all at once). The arrangement is re-dealt with a HARD cut
 // every 4 bars (chorus) / 8 bars (elsewhere), the ink plates swap at the verse ↔ chorus cut.
 // Discs never enter the lyric's box (centres slide out of it, coverage is cut by the keep-out).
+// Story (package 22): a dance floor. Three discs at first, seven in the chorus; in the bridge they lie still
+// on the floor, at the end they flow together into one. A hero word lands among them and they jump
+// aside.
 import type { SceneDef } from './types';
 
 const fragment = /* glsl */ `
@@ -24,15 +27,19 @@ vec4 mbDisc(float i, vec2 halfS) {
   // home: around a ring that leaves the centre band to the lyric
   float a = (i + 0.35 * h.x) / float(MB_N) * 6.2831853 + u_b.y * 6.2831853;
   vec2 home = vec2(cos(a) * halfS.x * (0.55 + 0.3 * h.y), sin(a) * (0.26 + 0.12 * h2.x));
-  float r = (0.05 + 0.055 * h2.y) * (1.0 + 0.12 * u_a.z);
+  home = mix(home, vec2(home.x * 0.9, -0.4), HUSH);
+  home *= 1.0 - 0.72 * TURN;
+  float come = i < 2.5 ? 1.0 : smoothstep(0.08 * (i - 3.0), 0.08 * (i - 3.0) + 0.14, TIDE + 0.4 * TURN);
+  float r = (0.05 + 0.055 * h2.y) * max(come, 0.02) * (1.0 + 0.12 * u_a.z);
   // hop: every u_b.z beats, alternating discs half a period apart
   float every = u_b.z;
   float t = u_a.x / every + (every > 1.5 ? 0.5 * mod(i, 2.0) : 0.0) + 0.13 * h.x * step(every, 1.5);
   float f = fract(t);
   float air = 4.0 * f * (1.0 - f);
-  float hop = u_a.y * (0.7 + 0.6 * h2.x);
+  float hop = u_a.y * (0.7 + 0.6 * h2.x) * (1.0 - HUSH);
   vec2 c = home + vec2(0.025 * sin(floor(t) * 2.4 + i) * air, hop * air);
   c = pushOutOfText(c, vec2(r * 1.25, r * 1.25 + hop), 0.05);
+  c += normalize(c + 1e-4) * 0.045 * wordHit() * (0.6 + 0.8 * h.y);
   // contact squash near f = 0 / 1, stretch at speed in between
   float contact = max(smoothstep(0.14, 0.0, f), smoothstep(0.88, 1.0, f));
   float squash = -contact + 0.6 * abs(1.0 - 2.0 * f) * (1.0 - contact);

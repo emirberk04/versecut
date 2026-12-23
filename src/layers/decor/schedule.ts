@@ -6,7 +6,7 @@
 //   • at most one concept effect per line; a special emoji at most every 5–7 s (seeded gap) —
 //     emoji stay moderate, sparser in verses;
 //   • hand-drawn touches (drawings, followers, doodles) are frequent: most chorus lines carry one
-//     (≈ 85 %), verses about 58 %, bridges in between (HAND_TARGET, reached per block);
+//     (≈ 85 %), verses about 20 % (package 22: plain verse, full chorus), bridges in between (HAND_TARGET, reached per block);
 //   • a line may carry one concept / character item AND one doodle when they do not compete:
 //     the doodle hugs a word (underline, frame, ticks …) while the item sits beside another word,
 //     or a "beside" doodle sits next to a word other than the one a follower hugs; never two big
@@ -55,16 +55,19 @@ export const DRAWING_GAP_SEC = 3;
 
 /** chance that a concept line gets its effect at all */
 export const CONCEPT_CHANCE: Record<SectionKind, number> = {
-  intro: 0.45, verse: 0.55, chorus: 0.9, bridge: 0.75, outro: 0.45, instrumental: 0,
+  intro: 0.45, verse: 0.3, chorus: 0.9, bridge: 0.75, outro: 0.45, instrumental: 0,
 };
 
 /** Stage 6E: share of a block's lines that carry a hand-drawn touch (drawing / follower / doodle) */
 export const HAND_TARGET: Record<SectionKind, number> = {
-  intro: 0.4, verse: 0.58, chorus: 0.85, bridge: 0.72, outro: 0.45, instrumental: 0,
+  intro: 0.4, verse: 0.2, chorus: 0.85, bridge: 0.72, outro: 0.45, instrumental: 0,
 };
+/** package 22: verses are plain so the chorus can burst; a song WITHOUT a chorus keeps the fuller verse */
+export const OPEN_VERSE = { concept: 0.55, hand: 0.58 } as const;
+
 /** Stage 6E: chance that a line with an item also gets a (non-competing) doodle */
 export const PAIR_CHANCE: Record<SectionKind, number> = {
-  intro: 0.05, verse: 0.12, chorus: 0.35, bridge: 0.25, outro: 0.05, instrumental: 0,
+  intro: 0.05, verse: 0.04, chorus: 0.35, bridge: 0.25, outro: 0.05, instrumental: 0,
 };
 
 /** follower pools per section kind (weights): verses keep to the quiet, hand-written ones */
@@ -416,6 +419,7 @@ export function buildDecorSchedule(plan: Plan | null, opts: DecorScheduleOptions
   const family: StyleFamily = kit?.primary ?? 'editorial';
   const density = opts.density ?? null;
   const arc = opts.arc === undefined ? songArc(plan) : opts.arc;
+  const open = !plan.lines.some((l) => l.section === 'chorus');
 
   // ---- per block: position of each text line, text big entrances, follower character ----
   const textIdx = plan.lines.filter((pl) => lines[pl.lineIndex]?.words.length).map((pl) => pl.lineIndex);
@@ -527,7 +531,7 @@ export function buildDecorSchedule(plan: Plan | null, opts: DecorScheduleOptions
       }
     } else {
       let cue: DecorCue | null = null;
-      if (entry && conceptWord >= 0 && !vocalOwns(conceptWord) && roll.chance < (lastChorus ? 1 : (CONCEPT_CHANCE[section] + 0.1 * ((entry.priority ?? 2) - 2)) * Math.min(1, arcDecor))) {
+      if (entry && conceptWord >= 0 && !vocalOwns(conceptWord) && roll.chance < (lastChorus ? 1 : ((open && section === 'verse' ? OPEN_VERSE.concept : CONCEPT_CHANCE[section]) + 0.1 * ((entry.priority ?? 2) - 2)) * Math.min(1, arcDecor))) {
         const emojiOk = time - lastEmojiTime >= nextEmojiGap && unlocked('emoji');
         const drawingOk = time - lastDrawingTime >= DRAWING_GAP_SEC;
         const options = conceptOptions(entry, section, lastChorus, bigOk, kit).filter((o) => {
@@ -566,7 +570,7 @@ export function buildDecorSchedule(plan: Plan | null, opts: DecorScheduleOptions
       // Stage 6E: the hand-drawn layer — a doodle where the block is behind its target, or as a
       // second, non-competing mark beside the line's item
       const st = hand.get(pl.blockIndex) ?? { n: 0, h: 0 };
-      const target = density === 'dense' ? 1 : Math.min(0.97, (lastChorus ? 0.95 : HAND_TARGET[section]) * arcDecor) * (density === 'sparse' ? 0.5 : 1);
+      const target = density === 'dense' ? 1 : Math.min(0.97, (lastChorus ? 0.95 : open && section === 'verse' ? OPEN_VERSE.hand : HAND_TARGET[section]) * arcDecor) * (density === 'sparse' ? 0.5 : 1);
       const behind = st.h + 1 <= target * (st.n + 1) + 0.35;
       const pairChance = density === 'sparse' || (!unlocked('pairs') && density !== 'dense') ? 0
         : Math.min(0.9, (lastChorus ? 0.5 : PAIR_CHANCE[section]) * (density === 'dense' ? 2.5 : 1));

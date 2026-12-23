@@ -158,6 +158,34 @@ function createSettings(app: App, arg?: string): Overlay {
         h('div', { class: 'ui-setting-hint' }, t('settings.offsetHint'))),
       h('div', { class: 'ui-setting ui-setting-col' }, status, h('div', { class: 'ui-setting-hint' }, t('settings.lyricsSource'))),
     );
+    const ws = app.ctx.wordSync;
+    if (ws && ws.status().state !== 'unsupported' && ws.status().state !== 'unknown') {
+      const hint = h('div', { class: 'ui-setting-hint' });
+      const slot = h('div', { class: 'ui-setting-action' });
+      let shown = '';
+      const draw = () => {
+        const s = ws.status();
+        const pct = Math.floor(s.progress * 100);
+        setText(hint, s.state === 'downloading' ? `${t('settings.wordSync.downloading')} ${pct}%`
+          : s.state === 'preparing' ? t('settings.wordSync.preparing')
+          : s.state === 'error' ? t('settings.wordSync.error')
+          : t('settings.wordSyncHint'));
+        const key = `${s.state}|${ws.enabled()}`;
+        if (key === shown) return;
+        shown = key;
+        slot.replaceChildren();
+        if (s.state === 'absent' || s.state === 'error') slot.append(button(t('settings.wordSync.get'), { onClick: () => void ws.install() }));
+        if (s.state === 'ready') {
+          const sw = switchEl(ws.enabled(), (v) => ws.setEnabled(v), t('settings.wordSync'));
+          slot.append(button(t('settings.wordSync.remove'), { kind: 'plain', onClick: () => void ws.remove() }), sw);
+        }
+      };
+      pane.append(h('div', { class: 'ui-setting' }, h('div', { class: 'ui-setting-text' }, h('div', { class: 'ui-setting-label' }, t('settings.wordSync')), hint), slot));
+      draw();
+      ticker = () => { upd(); draw(); };
+      upd();
+      return;
+    }
     upd();
     ticker = upd;
   };

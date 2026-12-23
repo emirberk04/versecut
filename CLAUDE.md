@@ -1041,6 +1041,53 @@ Kullanıcı: Windows'a ve Intel Mac'lere de çıksın; Windows makinesi yok, bir
 - **Arayüz:** `src/core/platform.ts` — Windows'ta ⌘/⌥ → Ctrl+/Alt+, Finder/menü çubuğu/Mac/macOS sözcükleri tek yerde çevrilir (`platformText`, i18n `translate` içinde); kısayollar Ctrl ile (`matchShortcut`); ses yakalama `http://audiotap.localhost`; BlackHole rehberi gizli.
 - **Doğrulanmadı (Windows makinesi yok):** hiçbir Windows parçası çalıştırılmadı; yalnız derlendi ve birim testleri yazıldı. En riskli: masaüstü yerleşimi (WebView2 çocuk pencerede çiziyor mu), GSMTC'de Spotify konum doğruluğu, WebView2'de WebCodecs H.264, loopback gecikmesi (telafi edilmedi). Exe sistem `mfplat.dll`'ine bağlı: Windows "N" sürümlerinde Media Feature Pack yoksa açılmaz.
 
+### Paket 20 — tam kelime senkronu (22 Ara 2026)
+Kullanıcı: kelimeler satır içinde kaçıyor, uzatmaların başı da sonu da tutmuyor.
+- **Yöntem:** bilinen sözler çalan sese CTC ile hizalanır (`mrfakename/w2v-bert-2.0-music-lyrics-ctc`, MIT; Core ML, 8 bit, 518 MB). Kelime başı = ilk harf, kelime sonu = sesin (voicing) bittiği yer. LLM değil, sözleri üretmez; ses ve özellikler saklanmaz.
+- **Kod:** `src/core/align/` (`measure.ts` hizalama ve `MEASURE`, `compose.ts` zamanları birleştirme, `WordAligner.ts` zamanlayıcı ve `ALIGNER`), `src-tauri/src/align.rs` + `native/aligner.m`. Ses `clip.rs` kaydedicisinden gelir; model açıkken kaydedici de açıktır.
+- **Akış:** her 10 sn'de 14 sn'lik parça. İlk dinleyişte kayma düzelir, ölçülmüş satır tekrar gelirse ritmini alır, satır zamanlı sözde kelimeler şarkının ölçülen söyleyiş hızıyla dağılır (`sungPace`). Ekrandaki satıra dokunulmaz (`applyTimes`). Ölçülen kelimeler (`LyricWord.measured`) vuruşa quantize edilmez; AutoSync durur.
+- **Bellek:** şarkı başına yalnız zamanlar (`words:` anahtarı), en çok 50 MB, en uzun süredir çalınmayan silinir. %90'ı ölçülmüş şarkıda yalnız kayma denetlenir.
+- **Kurulum:** isteğe bağlı indirme, Ayarlar → Sözler. Yalnız Apple Silicon + macOS 14.2. İlk hazırlık ~30 sn, sonraki açılış ~3 sn. Neural Engine derleyicisi bu modeli 8 dakikada bitiremedi; GPU'da çalışır (parça başına ~0.1 sn).
+- **Ölçülen** (JamendoLyrics, elle zamanlı; söz kaydı 0.4 sn kayık ve gürültülü taklit edildi): 78 şarkı, 4 dil, 11 tür: kelime başı ≤0.1 sn %90, ≤0.2 sn %97. Canlı benzetim (25 şarkı, ≤0.2 sn): ikinci dinleyiş %94–96; ilk dinleyiş satır zamanlıda %48, kelime zamanlıda %64. Uzatma sonu ≤0.3 sn %72. Ekran 60 fps kaldı (headless Chromium).
+- **Araçlar:** `JAM_DIR=… pnpm vitest run --config scripts/calibration/vitest.config.ts aligneval --reporter=verbose --silent=false`; `cargo test --lib align:: -- --ignored`. Debug `&align=off`, `SARKI_ALIGN_MODEL`, `SARKI_ALIGN_UNITS`.
+- **Bilinen sınır:** ilk dinleyişte henüz söylenmemiş satır duyulamaz.
+- **Doğrulanmadı:** Spotify; Türkçe için sayısal ölçüm yok (kullanıcı 22 Ara 2026'da Apple Music'te iki şarkıda, biri Türkçe, ikinci dinleyişin oturduğunu onayladı); WKWebView'da kare akışı; Ayarlar satırı ekranda; Windows yok. Model 23 Ara 2026'da ayrı `word-sync-model-v1` sürümü olarak yayınlandı (asla "latest" yapılmaz: indirme bağlantıları `releases/latest` kullanır).
+
+### Uzatma türleri v3 — kısa ve uzun (22 Ara 2026, kullanıcı isteği)
+- **İki ayrı havuz** (`heldVariants.ts`, sınır `HELD_SHORT_SEC` 1.15 sn). Kısa: `swell`, `snap` (harfler açılıp toplanır), `hop` (ünlü zıplar), `lean` (harfler sırayla yatar), `gleam` (yalnız ışık geçer). Uzun: `track`, `multiply`, `swell`, `wave`, `push`, `arc` (kelime yay olur), `climb` (harfler basamak çıkar), `drift` (ağırlıksız süzülme), `pour` (kontur mürekkeple dolar; yalnız uzatma baştan biliniyorsa).
+- Zayıf uzatma: kısa `gleam`, uzun `track`. Seçim enerji × stil kiti × son 3 uzatmanın cezası. Yazılı uzatma ("sooo") her zaman `multiply`.
+- Elenen: ünlünün kendi ekseninde dönmesi (ince harf kayboluyor). `multiply` toplanırken kopyalar üst üste binmeden söner.
+- **Türkçe düzeltme** (`stretchVowel`): ı, ö, ü ve aksanlı ünlüler tanınır; İngilizcedeki sessiz e kuralı Türkçe kelimede uygulanmaz.
+- **Doğrulanmadı:** gerçek şarkıda oynarken his; ince yazılarda `pour` az belli olur.
+
+### Paket 21 — şarkının nesnesi, çekim mantığı, final posteri (22 Ara 2026, kullanıcı isteği)
+Kullanıcı: yazı sahneyle etkileşsin, kamera her satırda aynı süzülmesin, şarkıya özel gelişen tek bir nesne olsun, emojiler palette kalsın, "şaşırt beni". Sözsüz yerde gelip giden kelimeler "çok sıradan" bulundu ve kaldırıldı.
+- **Şarkının nesnesi** (`src/layers/sculpture/`, v2): ilk sürüm (şişirilmiş emoji, dilim dilim kurulan) kullanıcı tarafından "kesik, kopuk, kalitesiz" bulundu ve atıldı.
+  - 26 nesne elle, mesafe alanı olarak modellendi (`models.ts`; elmas ve ayna topu faset, `solid.ts`). Worker'da ağa çevrilir (surface nets + yüzeye oturtma, normal ve gölge alandan), yani pürüzsüz ve kapalı (testli: açık kenar yok).
+  - Işık formülle kurulan bir fotoğraf stüdyosu (`mesh.ts`): softbox, iki şerit ışık, ufuk. Malzeme kitten: porselen / sedef / krom / şeker plastik; ince şekillere krom verilmez.
+  - Kavram → nesne tablosu `plan.ts` `OBJECTS`; karşılığı yoksa ailenin kendi formu. Yanlış anlam verecek eşleme yapılmaz ("pain" hap değil kalptir).
+  - **Kurallar (kullanıcı, 22 Ara 2026):** satırlarla gelip gitmez ("tak tak" kötüydü), ama sürekli de durmaz (göze batar). Birkaç sahnesi vardır (`castWindows`): ilk nakarat, sonra iki nakarattan biri, bridge, son nakarat; her biri ≤ 24 sn, yumuşak giriş ve çıkış. Ayrıca sözsüz bölümler ve final.
+  - Sahnesinde bölüm boyunca tek yerde durur, sözler üstünden geçer. Yazının altındayken gövdesi koyulaşır, yansımaları kısılır (`sculptureLook` `behind`, `u_gloss`); bu bütün sahne için aynıdır, kelimeyle açılıp kapanmaz. Kamerayla biraz kayar, her zaman bütün ve kadrajın içindedir (`placeAt`). Kahraman kelimenin önüne geçme kaldırıldı.
+  - Şarkı boyunca kesilerek değil boyu ve ışığıyla büyür: open'da kenar ışığı, son nakaratta tam ışık. Rengi paletten ama temiz bir orta tona taşınır.
+  - Kendi öznesi olan sahnelerde (`SUBJECT_SCENES`) çizilmez, orada eski amblem kalır.
+- **Sözsüz bölüm = nesnenin solosu** (`solo.ts`): turn (bir tur döner), sweep (stüdyo kararır, tek ışık vuruşta üstünden geçer), flock (kadrajın içinde bütün kopyalar, dönme dalgası). Yakın plan yok: kırpılmış nesne kesik görünüyor. Art arda aynısı yok; giriş ve sakin modda yalnız turn. **Kelime anları otomatikte kapalı:** `WORD_MOMENTS_AUTO = false`, bölüm arası kelime kartı ve vuruş montajı yalnız debug ile. Açılış başlık kartı duruyor.
+- **Final posteri** (`finale.ts`): son sözden sonra ≥ ~5 sn varsa nesne ortaya gelir ve şarkının bütün sözleri söylenme sırasıyla onun biçimine yazılır, altında ad + sanatçı. Kapanış kartının yerine geçer (`SceneLink.finale`). > 700 kelimede tekrar satırları atılır.
+- **Çekimler** (`src/director/shots.ts`, `DirectorLine.shot`): satır başına geniş / orta / yakın + sert kesme payı (kamera diline göre; ballad az, hype çok, oner ve sakin hiç). Blok geniş açılır, aynı boy art arda gelmez; bazı geniş planlar kahraman kelimede yakına keser. Takip satırlarının bir kısmı kelimeden kelimeye keser. Yakın plan satırı asla kırpmaz.
+- **Emojiler ve çıkartmalar** paletin üç mürekkebiyle basılır (`INK3`, `emojiInks`).
+- **Kusur düzeltmeleri:** kelime çakışması (`layouts/separate.ts`, ölçülen mürekkeple son geçiş; yan ses satırı da kaçınır); title drop'ta büyük kelime artık şarkının adı; açılış sahnesi tür + sözden hemen seçilir, mood kilidinde ancak açıkça kötüyse değişir (`SCENE_KEEP`).
+- **Debug:** `&sculpture=<kavram|nesne>|off`, `&sculptureFront=1`, `&solo=turn|sweep|flock`, `&shots=off`, `&finale=off`; `__vis.demo.setDuration(sn)`.
+- **Doğrulanmadı / ayar bekleyen:** gerçek şarkı ve WKWebView'da oynarken his; 4K GPU maliyeti (nesne ≤160 bin üçgen, flock ×13); kesme sıklığı; açık kâğıtta nesne; dikey klip; çok kısa kapanışlı şarkılarda poster çıkmaz.
+
+### Paket 22 — her enstrümanın tek işi, hikâyesi olan sahneler (22 Ara 2026, kullanıcı isteği)
+- **Enstrümanlar** (`src/core/audio/parts.ts`, `frame.parts`): kick arka planı oynatır; trampet kesmeleri yapar (sahne kesmesi, nakarat punch'ı); bas ışıktır (seviye, bloom, neon); ses yalnız yazıyı oynatır. Trampetin hangi vuruşlarda olduğu dinlenerek öğrenilir. **Yeni tepki yazarken bu dağılıma uyulur;** `frame.beat.pulse` görüntüyü oynatmak için kullanılmaz. `d.beat` öyle sayılır ki çift sayılar trampettir.
+- **Sahnenin hikâyesi** (`src/layers/background/story.ts`): `tide` (olay ne kadar büyük), `age` (şarkının neresi), `turn` (final), `hush` (bridge). 31 sahnenin hepsi bunu kendi diliyle anlatır (dosya başındaki "Story" satırı): yağmur başlar, sağanak olur, diner; mumlar çoğalır, söner. `MEANING`: söylenen kavram sahneyi kısa süre etkiler (yağmur, gece, ateş…).
+- **Kelimeye cevap** (`wordHits.ts`, GLSL `wordGlow / wordHit / wordRings / wordWake`): söylenen kelime sahnenin lambası olur, son 3 kahraman kelime iz bırakır (halka, dalga, kıvılcım). Yazının arkası asla kararmaz.
+- **Sade verse, dolu nakarat** (`PLAIN_VERSE`, `PlanBuilder.ts`): nakaratı olan şarkıda verse tek sakin yerleşim ve tek giriş kullanır (8 satırda bir yenilenir), kamera durur (uzatma ve harf harf satır hariç), punch yok, geçiş az, süs az, yakın plan yok. Nakaratsız şarkı ve "bold" hareket ayarı eski çeşitlilikte.
+- **Tekrar eden satır** (`PlanLine.recall`, `recallScale`): her bölümde aynı yerleşim, giriş ve kadrajla döner; 0.86'dan 1.12'ye büyür (kırpılmaz). Her satırın `groupId`'si vardır; tekrar için `recall`'a bakılır.
+- **Ortak ışık** (`SceneLink.light`): kaynak sahnenin kendi ışığı (`SceneMeta.light`), nesne sahnedeyken nesnedir. Harflerin ışığa bakan kenarı parlar, çizimler ve emojiler ışığın renginden biraz alır (`litRoles.ts`), nesne ana ışığını sahneden alır. Sağanakta harflerin üstünde damla birikir. Kâğıtta kapalı.
+- **Düzeltilenler:** dither'da yalnız kahraman kelime piksellenir (ince yazı parçalanıyordu); flaşın gri perdesi yarıya indi; `light` halesi kısıldı.
+- **Doğrulanmadı / ayar bekleyen:** oynatırken his, WKWebView ve gerçek ses (kick / trampet ayrımı yalnız sentetik testte); 4K GPU maliyeti; ortak ışığın gücü; ses izni yokken davulu ızgara çalar.
+
 ### Sıradaki işler (kullanıcı onayı, 10 Ara 2026)
 Senkron işi bittikten sonra bu sırayla:
 1. **Masaüstü arka planı:** şarkı çalınca edit masaüstü ikonlarının arkasında döner. Üstü kapalıyken düşük fps/çözünürlük, tam ekran uygulamada durur, varsayılan sakin.

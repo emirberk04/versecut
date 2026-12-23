@@ -183,10 +183,13 @@ export class TitleCard {
   }
 
   /** Current window (null: hidden this frame). */
+  /** the song ends on the word poster, which carries the title itself */
+  noEnd = false;
+
   private activeWindow(frame: DirectorFrame): CardWindow | null {
     const g = cardGate(frame.time, this.windows, this.armed, frame.lines.length > 0);
     this.armed = g.armed;
-    return g.win;
+    return this.noEnd && g.win?.kind === 'end' ? null : g.win;
   }
 
   /** Pose and colour every glyph for this frame. Returns whether the card is visible. */

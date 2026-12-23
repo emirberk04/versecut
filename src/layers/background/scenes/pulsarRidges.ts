@@ -12,6 +12,9 @@
 // on at the palette ceiling (no hollow cut into the portrait); clear of it they go near white.
 // Motion: the stack climbs one line every 1 / RIDGE_RATE s of SONG time (paused → still); a jump
 // clears the history and it refills. No beat reaction of its own — the data is the reaction.
+// Story (package 22): a heartbeat. The stack grows from a few lines to the full portrait; after the last
+// chorus it flattens out. The voice stands out of the lines: they rise and light up where the word
+// being sung is.
 import { DataTexture, LinearFilter, RedFormat, RepeatWrapping, UnsignedByteType } from 'three';
 import { BANDS, BandRing, liveSpectrum, syntheticBands } from '../../../core/audio/bandHistory';
 import type { SceneDef, SceneLive, SceneLiveInput } from './types';
@@ -58,7 +61,10 @@ vec3 sceneColor(vec2 p) {
   float line = 0.0;
   float px = max(length(vec2(dFdx(p.y), dFdy(p.y))), 1e-5);
   float hw = max(u_a.z * 0.5, 0.55 * px);
-  float N = float(${RIDGE_LINES});
+  float N = floor(mix(16.0, float(${RIDGE_LINES}), smoothstep(0.0, 0.7, max(AGE * 1.6, TIDE))));
+  float alive = (0.55 + 0.55 * smoothstep(0.0, 0.7, TIDE)) * (1.0 - 0.9 * TURN);
+  vec2 wp = wordAt(0);
+  float voiceX = u_words[0].w * exp(-pow((p.x - wp.x) / (u_wordHalf[0].x * 0.8 + 0.06), 2.0));
   // nearest first: a line can reach up to 7 spacings above its baseline, so the lines whose
   // baselines lie from 7 below to 1 above this pixel are the only candidates; the nearest
   // (lowest, newest) is evaluated first and its body hides the ones behind
@@ -67,13 +73,14 @@ vec3 sceneColor(vec2 p) {
     float ok = step(0.0, k) * step(k, N - 1.0);
     float baseY = y0 + (k + ph) * sp;
     float row = mod(u_live[0] - k + 2.0 * u_live[3], u_live[3]);
-    float h = ridgeH(p.x, row, k);
+    float vb = voiceX * exp(-pow((baseY - wp.y) / 0.13, 2.0)) * sp * 1.6;
+    float h = ridgeH(p.x, row, k) * alive + vb;
     // the newest line grows in, the oldest sink away (no pop at either end)
     float fade = 1.0 - smoothstep(N - 8.0, N - 1.0, k + ph);
     h *= (k < 0.5 ? ph : 1.0) * fade;
     float g = p.y - (baseY + h);     // > 0 above the curve
     // distance to the curve from its own slope (screen derivatives break where the rows step)
-    float h2 = ridgeH(p.x + 0.004, row, k) * (k < 0.5 ? ph : 1.0) * fade;
+    float h2 = (ridgeH(p.x + 0.004, row, k) * alive + vb) * (k < 0.5 ? ph : 1.0) * fade;
     float sl = (h2 - h) / 0.004;
     float gw = px * sqrt(1.0 + sl * sl);
     float dist = abs(g) / sqrt(1.0 + sl * sl);
@@ -83,6 +90,8 @@ vec3 sceneColor(vec2 p) {
     cover = max(cover, body);
   }
   line *= inBlock;
+  float said = clamp(0.8 * wordGlow(p, 0.14) + 0.9 * wordRings(p, 0.4, 0.08), 0.0, 1.0);
+  ink.yz = mix(ink.yz, u_accentLab.yz * 1.3, said);
   // the portrait runs on behind the words, only held back a little (no hollow box in it)
   float dim = 1.0 - 0.2 * textHold();
   vec3 lab = mix(ground, ink, line * dim);

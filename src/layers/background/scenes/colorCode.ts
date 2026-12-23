@@ -10,6 +10,8 @@
 // grey scale (no colour is invented). The title's letters arrive through the live helper.
 // At a section cut the strip and wheel swap sides / orientation (hard, reported). Both stay out
 // of the lyric's box.
+// Story (package 22): a message decoded. The name is spelled out chip by chip over the song, the wheel turns
+// with it like a clock; a hero word lights the whole code.
 import type { SceneDef, SceneLive, SceneLiveInput } from './types';
 import { sectionState } from './titleList';
 
@@ -82,8 +84,10 @@ vec3 sceneColor(vec2 p) {
     if (letter < 25.5) {
       vec3 tone = codeTone(letter, free, gL);
       // the reading finger: the chip of this beat is at full strength, the rest a step down
-      float cur = step(abs(idx - mod(floor(u_a.y), n)), 0.5) * u_a.w;
-      tone.x *= mix(0.8, 1.0, cur);
+      float cur = step(abs(idx - mod(floor(u_a.y * 0.5), n)), 0.5) * u_a.w;
+      float known = smoothstep(idx / n - 0.02, idx / n + 0.02, 0.08 + 1.0 * AGE / 0.85);
+      tone = mix(vec3(gL + 0.07, tone.yz * 0.35), tone, max(max(known, cur), wordHit()));
+      tone.x *= mix(0.86, 1.0, max(cur, wordHit()));
       lab = mix(lab, tone, chip);
       shapes = max(shapes, chip);
     }
@@ -95,7 +99,7 @@ vec3 sceneColor(vec2 p) {
   wc = pushOutOfText(wc, vec2(R), 0.05);
   vec2 d = p - wc;
   float r = length(d);
-  float ang = fract(0.25 - atan(d.y, d.x) / 6.2831853);
+  float ang = fract(0.25 - atan(d.y, d.x) / 6.2831853 + AGE + 0.02 * u_pulse);
   float k = floor(ang * 26.0);
   float fa = fract(ang * 26.0);
   float ring = aastep(R * 0.58, r) * (1.0 - aastep(R, r));
@@ -109,7 +113,7 @@ vec3 sceneColor(vec2 p) {
   lab = mix(lab, vec3(min(top, gL + 0.3), u_glowLab.yz * 0.3), max(hair, tick) * 0.8);
   shapes = max(shapes, max(ring * gap, max(hair, tick)));
 
-  lab = mix(ground, lab, mix(1.0, textKeepOut(p, 0.01, 0.05), shapes * u_text));
+  lab = lightUp(lab, 0.12 * wordWake(p, 0.4, 1.0));
   lab.x *= 0.95 + 0.05 * (1.0 - smoothstep(0.3, 1.1, length(screenPos() * vec2(0.6, 1.0))));
   return oklabToLinear(lab);
 }

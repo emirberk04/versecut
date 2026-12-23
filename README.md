@@ -31,13 +31,14 @@ Lyric videos are everywhere, and they all look the same: words on a blurred albu
 edits look amazing but take hours per song. Versecut makes the edit **for you, live, for every song you
 play**, and it actually reads the song:
 
-- 🎤 **Words land when they're sung.** Word-level timing from synced lyrics, snapped to the beat it hears.
+- 🎤 **Words land when they're sung.** Word-level timing from synced lyrics, snapped to the beat it hears. On
+  Apple Silicon, *Exact word sync* can measure every word from the sound itself.
 - 🔥 **It knows what the words mean.** Sing *fire* and things start burning; *rain* fogs the glass; the title
   line gets the big moment.
 - 🥁 **It listens.** Tempo, beat, key, energy, builds and drops come from your system audio. No microphone, no
   setup.
-- 🎬 **It edits like a person.** One big move at a time, a quiet verse, a bigger chorus, a payoff when the
-  drop hits.
+- 🎬 **It edits like a person.** One big move at a time, a plain verse, a full chorus, cuts on the snare and a
+  payoff when the drop hits.
 - 🎨 **Every song gets its own look,** and the same song always gets the same one.
 
 <table>
@@ -57,11 +58,13 @@ play**, and it actually reads the song:
 
 | | |
 |---|---|
-| **31 background scenes** | Halftone print, risograph, neon lines, rain on glass, cut paper, word walls, film grit, eclipses… |
+| **31 background scenes** | Halftone print, risograph, neon lines, rain on glass, cut paper, word walls, film grit, eclipses… Each one has a story that follows the song and answers the words |
+| **The song's object** | A 3D object picked from the lyrics that returns through the song and ends it as a poster written in its words |
 | **13 film looks** | Cinema, neon night, VHS, dream, paper, xerox, bleach bypass, infrared… |
 | **87 typefaces, 38 entrances, 19 transitions** | Combined per song, with typography rules (one hero word per line, no clipping) |
 | **Hand-drawn doodles & emoji** | Circles, arrows, scribbles, stickers and animated emoji tied to the lyrics |
 | **45+ style packs** | Or Auto mode. Customize fonts, scene, look, camera and doodles |
+| **Exact word sync** (optional) | Measures when each word starts and ends, on your Mac. Apple Silicon, macOS 14.2+, one 520 MB download |
 | **Desktop wallpaper** | Keep the edit playing behind your desktop icons |
 | **Clip export** | Save a vertical, horizontal or square clip of any part of the song, ready for TikTok / Reels / Shorts |
 | **Calm mode & flash limit** | WCAG 2.3.1 flash limiting, gentler camera, for long sessions |
@@ -105,9 +108,12 @@ system audio ──► live analysis: FFT, onsets, tempo, key, energy, builds & 
                director (every frame) ──► text · camera · background · decor · post-fx
 ```
 
-- **No AI, no cloud.** Meaning comes from rules, a hand-written concept dictionary and local audio analysis.
-- **The only network request** is to [LRCLIB](https://lrclib.net) for lyrics. Audio never leaves your
-  computer.
+- **No generative AI, no cloud.** Every picture is drawn by code. Meaning comes from rules, a hand-written
+  concept dictionary and local audio analysis.
+- **Exact word sync is optional and off until you download it** (Settings → Lyrics). It uses a small speech
+  model that runs on your Mac and only times words that are already known; it writes nothing.
+- **Network:** lyrics come from [LRCLIB](https://lrclib.net), and the sync model is downloaded once from this
+  repository if you ask for it. Audio never leaves your computer.
 - Built with [Tauri 2](https://tauri.app), [three.js](https://threejs.org),
   [troika-three-text](https://github.com/protectwise/troika), [GSAP](https://gsap.com),
   [postprocessing](https://github.com/pmndrs/postprocessing) and [Rough.js](https://roughjs.com).
@@ -137,8 +143,8 @@ especially. If Versecut gets a song wrong (bad timing, a weird look), open an is
 
 ## Privacy
 
-Audio is analyzed on your machine. For clip export, the last few minutes of audio are kept in memory only; you
-can turn this off. Nothing is uploaded.
+Audio is analyzed on your machine. For clip export and exact word sync, the last few minutes of audio are
+kept in memory only; you can turn both off. Nothing is uploaded.
 
 ## License
 

@@ -32,6 +32,13 @@ import type { InstrumentalWindow } from './instrumental';
  */
 export const COVER_MOMENTS_AUTO = false;
 
+/**
+ * No words come and go while nobody sings (user, 22 Dec 2026): the title and the hook words are
+ * off in automatic choice, `&instr=title|words` still shows them. The song's object plays the
+ * window instead (src/layers/sculpture/solo.ts); without one, the drawn emblem.
+ */
+export const WORD_MOMENTS_AUTO = false;
+
 export const MOMENT_KINDS = ['emblem', 'cover', 'title', 'words'] as const;
 export type MomentKind = (typeof MOMENT_KINDS)[number];
 
@@ -99,7 +106,7 @@ export function chooseMoments(plan: Plan | null, windows: readonly InstrumentalW
   const arc = opts.arc ?? songArc(plan);
   const kit = plan.styleKit;
   const available: Record<MomentKind, boolean> = {
-    emblem: !!opts.emblem, cover: COVER_MOMENTS_AUTO ? !!opts.coverStyle : opts.force === 'cover' && !!opts.coverStyle, title: !!opts.title, words: !!opts.words,
+    emblem: !!opts.emblem, cover: COVER_MOMENTS_AUTO ? !!opts.coverStyle : opts.force === 'cover' && !!opts.coverStyle, title: WORD_MOMENTS_AUTO ? !!opts.title : opts.force === 'title' && !!opts.title, words: WORD_MOMENTS_AUTO ? !!opts.words : opts.force === 'words' && !!opts.words,
   };
   const out: Moment[] = [];
   let prev: MomentKind | null = null;

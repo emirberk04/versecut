@@ -179,6 +179,22 @@ const FALLBACK_OPTION: MotionOption = {
   id: 'none', meta: { bestFor: [], energy: [0, 1], isBig: false },
 };
 
+/**
+ * Package 22 (user, 22 Dec 2026): a plain verse makes the chorus burst. In a song that has a
+ * chorus, a verse keeps ONE quiet composition and one entrance for up to PLAIN_VERSE.lines lines,
+ * the camera stands still (except for a held / spelled word) and lines change with a plain cut.
+ */
+export const PLAIN_VERSE = {
+  lines: 8,
+  layouts: new Set(['stack', 'swiss-grid', 'corner-caption', 'diagonal', 'split', 'trail']) as ReadonlySet<string>,
+  transitionRate: 0.35,
+} as const;
+
+/** Package 22: size of the n-th return of a repeated line (× the layout; never cropped, layouts/scale.ts) */
+export function recallScale(r: { n: number; of: number } | undefined): number {
+  return r && r.of > 1 ? 0.86 + (0.26 * r.n) / (r.of - 1) : 1;
+}
+
 export function buildPlan(input: PlanInput): Plan {
   const { lyrics, seed, registry } = input;
   setLyricLanguage(lyrics.lines.map((l) => l.text), input.title ?? '');
@@ -221,6 +237,12 @@ export function buildPlan(input: PlanInput): Plan {
     chorusOccurrence.push(l.section === 'chorus' ? chorusCount - 1 : -1);
   }
   const lastChorus = chorusCount - 1;
+  const plain = chorusCount > 0 && style.profile.motion !== 'bold';
+  const times = new Map<number, number>();
+  for (const l of lines) if (l.groupId >= 0 && l.words.length) times.set(l.groupId, (times.get(l.groupId) ?? 0) + 1);
+  const seen = new Map<number, number>();
+  /** the line is sung more than once (every line has a group, also one that never returns) */
+  const returns = (l: LyricLine): boolean => l.groupId >= 0 && (times.get(l.groupId) ?? 0) > 1;
 
   // ---- vocal styles + desired camera mode (own hashes: independent of `random`) ----------
   const vocals = lines.map((l) => detectLineVocals(l, { beatSec: assumedBeat, wordSynced: lyrics.wordSynced }));
@@ -239,6 +261,8 @@ export function buildPlan(input: PlanInput): Plan {
   const desiredModes = (opts.forceCameraMode
     ? modeLines.map((): CameraMode => opts.forceCameraMode!)
     : chooseCameraModes(modeLines, seed))
+    // package 22: the camera stands still in a verse unless the voice asks for it
+    .map((m, i): CameraMode => (plain && !opts.forceCameraMode && lines[i].section === 'verse' && m !== 'static' ? (modeLines[i].favoursTrack ? 'track' : 'static') : m))
     // calm: the camera only glides along a line (no flights from word to word)
     .map((m): CameraMode => (calm && m === 'journey' ? 'track' : m));
   const modesOf = (o: MotionOption): readonly CameraMode[] => (o.meta.cameraModes?.length ? o.meta.cameraModes : DEFAULT_CAMERA_MODES);
@@ -265,7 +289,12 @@ export function buildPlan(input: PlanInput): Plan {
   const layoutVocab = songVocabulary('layout', registry.layouts.filter((o) => (o.meta.weight ?? 1) > 0).map((o) => ({ ...vocabOption(o), groups: modesOf(o) })), seed, styleKit);
   const layoutHistory: string[] = [];
   const entranceHistory: string[] = [];
+  // a line that comes back keeps its form, in every section
   const chorusMemo = new Map<number, { layoutId: string; entrance: MotionChoice; heroEntrance: MotionChoice }>();
+  /** package 22: the one composition / entrance of a verse */
+  type VerseForm = { key: string; layouts: Map<CameraMode, MotionOption>; entrance: MotionChoice; hero: MotionChoice };
+  let verse = null as VerseForm | null;
+  let blockLine = 0;
   const bigUsed = new Map<number, number>();
   const transitions = (registry.transitions ?? []).filter((t) => !calm || CALM_TRANSITIONS.has(t.id));
   const transitionVocab = songVocabulary('transition', transitions.map(vocabOption), seed, styleKit);
@@ -327,7 +356,10 @@ export function buildPlan(input: PlanInput): Plan {
       };
     };
 
-    const memo = section === 'chorus' && line.groupId >= 0 ? chorusMemo.get(line.groupId) : undefined;
+    blockLine = i > 0 && blockIndex[i - 1] === blockIndex[i] ? blockLine + (line.words.length ? 1 : 0) : 0;
+    const plainVerse = plain && section === 'verse';
+    const verseKey = `${blockIndex[i]}:${Math.floor(blockLine / PLAIN_VERSE.lines)}`;
+    const memo = line.groupId >= 0 ? chorusMemo.get(line.groupId) : undefined;
     let layoutId: string;
     let entrance: MotionChoice;
     let heroEntrance: MotionChoice;
@@ -356,6 +388,12 @@ export function buildPlan(input: PlanInput): Plan {
         pool = registry.layouts.filter((o) => modesOf(o).includes(cameraMode));
       }
       if (pool.length === 0) pool = registry.layouts.slice();
+      if (plainVerse) {
+        // 'trail' puts the line on one long curve: only readable when the camera travels along it
+        const calmOnes = pool.filter((o) => PLAIN_VERSE.layouts.has(o.id) && (o.id !== 'trail' || cameraMode === 'track'));
+        if (calmOnes.length) pool = calmOnes;
+      }
+      if (plainVerse && verse?.key !== verseKey) verse = null;
       // the first entry of meta.cameraModes is the layout's home mode: a camera-led line prefers a
       // layout made for its mode (×1.2; at ×2 nearly every followed line was a `trail`), a static line avoids layouts made for the camera (×0.5)
       const dedicated = (o: MotionOption) => {
@@ -363,23 +401,29 @@ export function buildPlan(input: PlanInput): Plan {
         if (cameraMode === 'static') return home === 'static' ? 1 : 0.5;
         return home === cameraMode ? 1.2 : 1;
       };
-      const layoutOption = pick(pool, layoutHistory, layoutMemory, true, (o) => dedicated(o) * rules.layoutBoost(o.id, ruleLine) * vocabularyWeight('layout', layoutVocab, o.id));
+      const kept = plainVerse ? verse?.layouts.get(cameraMode) : undefined;
+      const layoutOption = kept ?? pick(pool, layoutHistory, layoutMemory, true, (o) => dedicated(o) * rules.layoutBoost(o.id, ruleLine) * vocabularyWeight('layout', layoutVocab, o.id));
+      const wantedMode = cameraMode;
       layoutId = layoutOption.id;
       if (layoutOption !== FALLBACK_OPTION) cameraMode = resolveCameraMode(cameraMode, modesOf(layoutOption));
-      entrance = choice(pick(wordEntrances.length ? wordEntrances : registry.entrances, entranceHistory, entranceMemory, false, wordRule));
+      entrance = plainVerse && verse ? verse.entrance : choice(pick(wordEntrances.length ? wordEntrances : registry.entrances, entranceHistory, entranceMemory, false, wordRule));
       // a big hero entrance needs budget left in this block and must not follow another big one directly
       const used = bigUsed.get(blockIndex[i]) ?? 0;
       // …and the line's one big thing is the journey when it has one
-      const allowBig = used < budgetOf(section) && i - lastBigLine > 1 && cameraMode !== 'journey';
-      const heroOption = pick(heroEntrances.length ? heroEntrances : registry.entrances, entranceHistory, entranceMemory, allowBig, heroRule);
-      heroEntrance = choice(heroOption);
+      const allowBig = used < budgetOf(section) && i - lastBigLine > 1 && cameraMode !== 'journey' && !plainVerse;
+      const heroOption = plainVerse && verse ? FALLBACK_OPTION : pick(heroEntrances.length ? heroEntrances : registry.entrances, entranceHistory, entranceMemory, allowBig, heroRule);
+      heroEntrance = plainVerse && verse ? verse.hero : choice(heroOption);
+      if (plainVerse) {
+        verse ??= { key: verseKey, layouts: new Map(), entrance, hero: heroEntrance };
+        verse.layouts.set(wantedMode, layoutOption);
+      }
       if (heroOption.meta.isBig) {
         bigUsed.set(blockIndex[i], used + 1);
         lastBigLine = i;
         // only big hero entrances registered: the text keeps its big move, the camera steps back
         if (cameraMode === 'journey') cameraMode = resolveCameraMode('track', modesOf(layoutOption));
       }
-      if (section === 'chorus' && line.groupId >= 0) chorusMemo.set(line.groupId, { layoutId, entrance, heroEntrance });
+      if (line.groupId >= 0 && line.words.length) chorusMemo.set(line.groupId, { layoutId, entrance, heroEntrance });
     }
     if (isLastChorus) {
       // most intense version: same motion, shortest allowed entrance
@@ -401,11 +445,11 @@ export function buildPlan(input: PlanInput): Plan {
         blockChange: blockIndex[i] !== prevPl.blockIndex, cameraMode, kit: styleKit, concepts,
         allowBig: used < budgetOf(section) && i - lastBigLine > 1 && !bigEntranceIds.has(heroEntrance.id),
         history: transitionHistory, vocabulary: transitionVocab, random: rng(mixSeed(seed, 0x7a, i)), force: opts.forceTransition,
-        rateScale: motion.transitionRate, bigWeight: motion.bigWeight,
-        layoutId, layoutLocked: !!memo || section === 'chorus', hasLayout: (id) => layoutById.has(id),
+        rateScale: motion.transitionRate * (plainVerse && blockIndex[i] === prevPl.blockIndex ? PLAIN_VERSE.transitionRate : 1), bigWeight: motion.bigWeight,
+        layoutId, layoutLocked: !!memo || section === 'chorus' || returns(line), hasLayout: (id) => layoutById.has(id),
       });
       // Package 12A: transitions that are half composition
-      if (transitionIn?.id === 'flap-swap' && !memo && section !== 'chorus') {
+      if (transitionIn?.id === 'flap-swap' && !memo && section !== 'chorus' && !returns(line)) {
         // the board: the same composition, so a letter turns into a letter
         layoutId = prevPl.layoutId;
         boardSeed = prevPl.layoutSeed;
@@ -418,7 +462,7 @@ export function buildPlan(input: PlanInput): Plan {
         if (prevPl.transitionIn?.id === 'flap-swap') prevPl.transitionIn = undefined;
         if (!memo && !SCALE_BIG.has(layoutId)) {
           layoutId = 'center-hero';
-          const m = section === 'chorus' && line.groupId >= 0 ? chorusMemo.get(line.groupId) : undefined;
+          const m = line.groupId >= 0 ? chorusMemo.get(line.groupId) : undefined;
           if (m) m.layoutId = layoutId;
         }
       }
@@ -444,7 +488,11 @@ export function buildPlan(input: PlanInput): Plan {
       : (line.words[0]?.start ?? line.start) - lineSungEnd(prevTextLine) > assumedBeat);
     if (hasText) { prevTextLine = line; prevTextIdx = i; }
 
+    const of = hasText && line.groupId >= 0 ? times.get(line.groupId) ?? 1 : 1;
+    const nth = seen.get(line.groupId) ?? 0;
+    if (of > 1) seen.set(line.groupId, nth + 1);
     out.push({
+      ...(of > 1 ? { recall: { n: nth, of } } : {}),
       lineIndex: i,
       section,
       groupId: line.groupId,
@@ -459,7 +507,7 @@ export function buildPlan(input: PlanInput): Plan {
       heroEntrance,
       intensity,
       paletteKey: section === 'chorus' ? 'chorus' : section,
-      layoutSeed: boardSeed !== undefined ? boardSeed : section === 'chorus' && line.groupId >= 0 ? mixSeed(seed, 0xc0, line.groupId) : mixSeed(seed, 0x10, i),
+      layoutSeed: boardSeed !== undefined ? boardSeed : section === 'chorus' && line.groupId >= 0 || returns(line) ? mixSeed(seed, 0xc0, line.groupId) : mixSeed(seed, 0x10, i),
       variantSeed: mixSeed(seed, i, chorusOccurrence[i] + 1),
       flags: { isLastChorus, breathBefore },
       cameraMode,
@@ -492,7 +540,8 @@ export function buildPlan(input: PlanInput): Plan {
   if (!calm) planDocks(plan, registry.layouts, transitions, opts.forceTransition === 'stack-to-poster');
   if (opts.titleDrop !== 'off') applyTitleDrop(plan, entrancePool, opts.titleDrop);
   planPosterHold(plan, assumedBeat);
-  if (opts.intertitles !== 'off') planIntertitles(plan, opts.intertitles === 'on');
+  // words on a bare card between sections: only on request (user, 22 Dec 2026: no words while nobody sings)
+  if (opts.intertitles === 'on') planIntertitles(plan, true);
   attachStyle(plan, style);
   attachTitleConcept(plan, titleConceptOf(input.title, concepts));
   return plan;
@@ -569,7 +618,7 @@ function transitionAllowed(id: string, c: TransitionContext, question: boolean, 
         && (c.layoutLocked ? c.layoutId === c.prevPlan.layoutId : true);
     case 'call-response': return question && c.line.words.length <= 8;
     case 'scale-cut':
-      return c.prevPlan.section !== 'chorus' && c.prev.words.length <= 9 && c.line.words.length <= 7 && c.prevPlan.transitionIn?.id !== 'scale-cut'
+      return c.prevPlan.section !== 'chorus' && !c.prevPlan.recall && c.prev.words.length <= 9 && c.line.words.length <= 7 && c.prevPlan.transitionIn?.id !== 'scale-cut'
         && (c.hasLayout?.('corner-caption') ?? false) && (c.hasLayout?.('center-hero') ?? false)
         && (!c.layoutLocked || SCALE_BIG.has(c.layoutId ?? ''));
     case 'iris-cut':

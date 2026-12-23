@@ -9,6 +9,11 @@ import { playerName } from './core/nowplaying/players';
 import { SourceGuard, type FallbackReason } from './core/audio/sourceGuard';
 import { startAudioCompare } from './debug/audioCompare';
 import { fetchLyrics, recordToLyrics, type LrclibRecord } from './core/lyrics/LyricsService';
+import { WordAligner, createAlignWorker } from './core/align/WordAligner';
+import { AlignModel } from './core/align/native';
+import { applyTimes, type Composed } from './core/align/compose';
+import type { LyricLine } from './core/types';
+import { cacheGet, cachePut } from './core/nowplaying/cache';
 import {
   activeLineAndWord, gridToSongTime, lyricSyllableRate, onsetsToSongTime, quantizeWords, songTimeAt, splitLineIntoWords, syllableSecForTempo, perfToSongTime,
 } from './core/timing/wordTiming';
@@ -27,6 +32,7 @@ import { BackgroundLayer } from './layers/background/BackgroundLayer';
 import { BandLayer } from './layers/band/BandLayer';
 import { CameraLayer } from './layers/camera/CameraLayer';
 import { CoverLayer } from './layers/cover/CoverLayer';
+import { SculptureLayer } from './layers/sculpture/SculptureLayer';
 import { DecorLayer } from './layers/decor/DecorLayer';
 import { MoodEstimator, timbreEnergy } from './plan/mood';
 import { TextLayer } from './layers/text/TextLayer';
@@ -87,6 +93,7 @@ stage.addLayer(new TextLayer());
 // boxes this frame), before the decor (which reads the cover pieces on screen); draws under both
 stage.addLayer(new CoverLayer());
 // after the text: it reads the word boxes the text publishes this frame; draws under the text (renderOrder)
+stage.addLayer(new SculptureLayer());
 stage.addLayer(new DecorLayer());
 stage.addLayer(new CameraLayer());
 const mood = new MoodEstimator();
@@ -183,7 +190,17 @@ let autoOffsetMs = 0;
 let syncBreath = true;
 let syncSavedGoal = NaN;
 /** the offset every lyric clock uses: the user's + the test error + the automatic correction */
-const lyricOffsetMs = () => state.offsetMs + syncTestMs + autoOffsetMs;
+const lyricOffsetMs = () => state.offsetMs - alignUserMs + syncTestMs + autoOffsetMs;
+
+// ---- word aligner (src/core/align): word times measured from the song's own sound ----------
+// `&align=off`. Once it has placed the words, they are on the player's own timeline: the
+// automatic offset rests, and only a change the user makes from then on is added.
+let aligner: WordAligner | null = null;
+let aligned = false;
+/** the part of the user's offset that the measured times already contain, ms */
+let alignUserMs = 0;
+/** the record's own lines (times before any correction) */
+let recordLines: LyricLine[] = [];
 
 const store = {
   get(k: string) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -491,6 +508,32 @@ function applyLyrics(info: NowPlayingInfo, res: LyricsResult) {
   tasks.time('lyrics+plan', () => applyLyricsNow(info, res));
 }
 
+function startAligner(info: NowPlayingInfo, res: LyricsResult) {
+  recordLines = res.lines.map((l) => ({ ...l, words: l.words.map((w) => ({ ...w })) }));
+  aligner?.setSong(`${info.artist}|${info.title}|${Math.round(info.duration)}`.toLowerCase(), res.synced && !demo ? recordLines : null, !!res.wordSynced, info.duration, state.offsetMs);
+}
+
+/** Measured word times arrived. What is on screen (or about to be) keeps the times it was set with. */
+function applyMeasured(c: Composed, info: { shift: number; user: number; fromMemory: boolean }) {
+  const res = state.lyrics;
+  if (!res || res.lines.length !== c.words.length) return;
+  const oldOffset = lyricOffsetMs();
+  aligned = true;
+  alignUserMs = info.user;
+  autoOffsetMs = 0;
+  // both clocks are exact here: the old times are carried onto the new one
+  const by = (lyricOffsetMs() - oldOffset) / 1000;
+  applyTimes(res.lines, baseWords, c, { by, at: state.position + by, all: info.fromMemory });
+  if (c.share >= 0.7) res.wordSynced = true;
+  lastQuantize = 0;
+  syllableRate = lyricSyllableRate(res.lines);
+  if (planSource?.res === res && !idleOn) {
+    const plan = makePlan(planSource.info, res);
+    director.setPlan(plan, { live: true });
+    stage.setPlan(plan, { live: true });
+  }
+}
+
 function applyLyricsNow(info: NowPlayingInfo, res: LyricsResult) {
   syllableRate = res.synced ? lyricSyllableRate(res.lines) : null;
   splitSyllableSec = syllableSecForTempo(null, syllableRate);
@@ -508,6 +551,7 @@ function applyLyricsNow(info: NowPlayingInfo, res: LyricsResult) {
   lastQuantize = 0;
   planSource = { info, res };
   setPlan(makePlan(info, res));
+  startAligner(info, res);
 }
 
 function trackChanged(info: NowPlayingInfo | null) {
@@ -572,12 +616,16 @@ np.onTrackChange((info) => {
   styleStore.setSong(info ? `${info.artist}|${info.title}` : null);
   autoSync.setLyrics(null, false, 0);
   autoOffsetMs = 0;
+  aligner?.setSong('', null, false, 0, 0);
+  aligned = false;
+  alignUserMs = 0;
   if (!info) { state.lyrics = null; state.lyricsStatus = 'Nothing playing'; return; }
   state.offsetMs = parseInt(store.get(offsetKey(info)) ?? '0', 10) || 0;
   void loadLyrics(info);
 });
 np.onSeek((_info, from, to) => {
   tape.cut();
+  aligner?.cut();
   audio.reset({ keepKey: true, keepTempo: true });
   songLog.event({ t: 'seek', from: Math.round(from * 100) / 100, to: Math.round(to * 100) / 100 });
 });
@@ -637,7 +685,27 @@ const clip = new ClipExporter({
   },
 });
 // the playing song's audio is kept in memory for instant export unless the user switched that off
-if (!demo && isTauri()) void clip.keepAudio(store.get('clip:keep') !== '0');
+/** the heard sound is kept (in memory only) for clips and for the word aligner */
+const applyKeep = () => void clip.keepAudio(store.get('clip:keep') !== '0' || (alignModel.status().state === 'ready' && alignModel.enabled()));
+const alignModel = new AlignModel(store);
+if (!demo && isTauri()) applyKeep();
+if (!demo && isTauri() && syncParams.get('align') !== 'off') {
+  alignModel.subscribe(() => {
+    const on = alignModel.status().state === 'ready' && alignModel.enabled();
+    applyKeep();
+    if (on === !!aligner) return;
+    if (!on) { aligner?.setSong('', null, false, 0, 0); aligner = null; return; }
+    aligner = new WordAligner(alignModel.backend, createAlignWorker(), { get: cacheGet, put: cachePut });
+    aligner.onTimes = applyMeasured;
+    aligner.onPart = (e) => {
+      songLog.event({ t: 'align', ms: e.ms, to: r2s(e.to), share: r2s(e.share), words: e.aligned, shift: e.shift === null ? null : r3s(e.shift), known: r2s(e.known) });
+      state.syncInfo = `words ${Math.round(e.known * 100)}% measured · shift ${e.shift === null ? '—' : `${e.shift.toFixed(2)}s`}`;
+    };
+    aligner.onError = (why) => songLog.event({ t: 'align', error: why });
+    if (planSource && state.np) startAligner(planSource.info, { ...planSource.res, lines: recordLines.length ? recordLines : planSource.res.lines });
+  });
+  void alignModel.refresh();
+}
 
 // ---- per-frame loop ----------------------------------------------------------
 let lastQuantize = 0;
@@ -740,7 +808,8 @@ function frame(now: number) {
       tasks.add('vocal', performance.now() - vocalT0, vocalT0);
     }
   }
-  if (state.np && !demo) {
+  if (state.np && !demo) aligner?.tick(Date.now() - (performance.now() - now), perfToSongTime(state.np, now), state.np.playing && audio.running);
+  if (state.np && !demo && !aligned) {
     const before = autoOffsetMs;
     const syncT0 = performance.now();
     const applied = autoSync.update({
@@ -782,14 +851,17 @@ function frame(now: number) {
     const on = onsetsToSongTime(audio.getOnsetTimes(now - 30_000), state.np, lyricOffsetMs());
     const maxShift = ly.wordSynced ? 40 : 120;
     // line-synced: re-split at the live tempo's syllable length once the grid is trusted
-    if (!ly.wordSynced && state.grid.bpm && state.grid.confidence >= 0.35) {
+    if (!aligned && !ly.wordSynced && state.grid.bpm && state.grid.confidence >= 0.35) {
       const sylSec = syllableSecForTempo(state.grid.bpm, syllableRate);
       if (Math.abs(sylSec - splitSyllableSec) > 0.015) {
         splitSyllableSec = sylSec;
         baseWords = ly.lines.map((l) => splitLineIntoWords(l, { maxSyllableSec: sylSec }));
       }
     }
-    ly.lines.forEach((l, i) => { l.words = quantizeWords(baseWords[i] ?? l.words, g, on, maxShift); });
+    ly.lines.forEach((l, i) => {
+      const base = baseWords[i] ?? l.words;
+      l.words = base[0]?.measured ? base : quantizeWords(base, g, on, maxShift);
+    });
     tasks.add('quantize', performance.now() - quantizeT0, quantizeT0);
   }
 
@@ -1007,8 +1079,9 @@ mountUI({
     exporter: clip,
     lines: () => (state.lyrics?.synced ? state.lyrics.lines : []),
     hookLines: () => director.getPlan()?.hook?.lineIndices ?? null,
-    setKeep(on) { store.set('clip:keep', on ? '1' : '0'); void clip.keepAudio(on); },
+    setKeep(on) { store.set('clip:keep', on ? '1' : '0'); applyKeep(); },
   },
+  wordSync: !demo && isTauri() ? alignModel : undefined,
   shell: desktop.available ? {
     settings: () => desktop.settings, update: (patch) => desktop.update(patch), subscribe: (fn) => desktop.subscribe(fn),
     loginItem: () => desktop.loginItem, setLoginItem: (on) => desktop.setLoginItem(on),

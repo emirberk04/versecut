@@ -24,7 +24,7 @@ const NAMES = {
 async function shoot(profile, w, h, file, quality = 0.82) {
   const page = await browser.newPage({ viewport: { width: w, height: h } });
   page.on('pageerror', (e) => console.log('ERR', file, e.message));
-  await page.goto(`${BASE}/?demo&decor=off&cover=off&emblem=off&ghost=off&moment=off&titlecard=off&cammode=static&cam=still`);
+  await page.goto(`${BASE}/?demo&sculpture=off&finale=off&decor=off&cover=off&emblem=off&ghost=off&moment=off&titlecard=off&cammode=static&cam=still`);
   await page.waitForFunction(() => window.__vis?.director?.plan);
   await page.evaluate(([p, names, at]) => { window.__vis.style(p); if (names) window.__vis.song(names.meta, names.record); window.__vis.stage.scene.getObjectByName('text-layer').visible = false; window.__vis.demo.seek(at, true); }, [profile, profile.scenes[0] === 'title-list' ? NAMES : null, 48.5]);
   await page.waitForTimeout(6000);

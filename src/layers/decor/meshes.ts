@@ -280,11 +280,26 @@ export class StrokeMesh {
 
 // ---- emoji sprites -----------------------------------------------------------------------
 
+/**
+ * The emoji art printed in the song's own three inks (user, 22 Dec 2026: full-colour yellow emoji
+ * looked pasted on). The art's lightness picks the ink — flat areas with a hard edge between them,
+ * like a three-block linocut; antialiased with fwidth.
+ */
+const INK3 = /* glsl */ `
+uniform vec3 u_dark;
+uniform vec3 u_midInk;
+uniform vec3 u_light;
+vec3 ink3(vec3 art) {
+  float l = pow(max(dot(art, vec3(0.2126, 0.7152, 0.0722)), 0.0), 0.4545);
+  float w = max(fwidth(l), 0.012);
+  return mix(mix(u_dark, u_midInk, smoothstep(0.42 - w, 0.42 + w, l)), u_light, smoothstep(0.735 - w, 0.735 + w, l));
+}
+`;
 // Package 12B: two more treatments live in the same program (no extra shader compile while a song
 // plays, stage/warmup.ts already covers it): u_kind 1 = a die-cut sticker (contact shadow that
 // grows with u_lift, a fold line peeling it off with its paper back showing), u_kind 2 = the
 // emblem's single pool of light.
-const spriteFrag = /* glsl */ `
+const spriteFrag = INK3 + /* glsl */ `
 uniform float u_kind;
 uniform vec3 u_fold;   // sticker: fold normal (uv), position along it (> 1: flat)
 uniform float u_lift;  // sticker: 0 stuck … 1 held above the surface
@@ -293,8 +308,7 @@ uniform float u_sat;
 uniform sampler2D u_map;
 uniform float u_alpha;
 uniform float u_tintAmt;
-uniform vec3 u_dark;
-uniform vec3 u_light;
+uniform float u_inks;
 uniform vec4 u_textBox;
 uniform float u_keepPad;
 varying vec2 vUv;
@@ -311,7 +325,7 @@ vec4 sticker() {
   vec4 c = texture2D(u_map, vUv);
   vec3 art = c.rgb / max(c.a, 1e-4);
   float l = dot(art, vec3(0.2126, 0.7152, 0.0722));
-  vec3 face = u_line > 0.5 ? mix(u_dark, u_light, l) : mix(vec3(l), art, u_sat) * u_light;
+  vec3 face = u_line > 0.5 ? mix(u_dark, u_light, l) : mix(ink3(art), art * u_light, u_sat);
   float ca = c.a * (1.0 - smoothstep(-aa, aa, s));
   // soft shadow under what is still on the surface (two rings of taps)
   float sh = 0.0;
@@ -356,7 +370,7 @@ void main() {
   }
   vec4 c = texture2D(u_map, vUv); // premultiplied
   float l = dot(c.rgb / max(c.a, 1e-4), vec3(0.2126, 0.7152, 0.0722));
-  vec3 tint = mix(u_dark, u_light, smoothstep(0.02, 0.85, l)) * c.a;
+  vec3 tint = (u_inks > 0.5 ? ink3(c.rgb / max(c.a, 1e-4)) : mix(u_dark, u_light, smoothstep(0.02, 0.85, l))) * c.a;
   float keep = u_keepPad > 0.0 ? smoothstep(0.0, 0.06, sdBox(v_s - u_textBox.xy, u_textBox.zw) - u_keepPad) : 1.0;
   float a = u_alpha * keep;
   gl_FragColor = vec4(mix(c.rgb, tint, u_tintAmt) * a, c.a * a);
@@ -390,11 +404,18 @@ void main() {
 }
 `;
 
+export interface Inks { dark: RGB; mid: RGB; light: RGB }
+function setInks(u: Record<string, { value: unknown }>, i: Inks): void {
+  (u.u_dark.value as Vector3).set(...i.dark);
+  (u.u_midInk.value as Vector3).set(...i.mid);
+  (u.u_light.value as Vector3).set(...i.light);
+}
+
 function spriteUniforms(map: Texture) {
   return {
     u_map: { value: map }, u_alpha: { value: 1 }, u_tintAmt: { value: 0 },
     u_kind: { value: 0 }, u_fold: { value: new Vector3(0.7071, 0.7071, 2) }, u_lift: { value: 0 }, u_line: { value: 0 }, u_sat: { value: 1 },
-    u_dark: { value: new Vector3() }, u_light: { value: new Vector3(1, 1, 1) },
+    u_dark: { value: new Vector3() }, u_midInk: { value: new Vector3(0.5, 0.5, 0.5) }, u_light: { value: new Vector3(1, 1, 1) }, u_inks: { value: 0 },
     u_textBox: { value: new Vector4(0, 0, 0, 0) }, u_keepPad: { value: 0 },
     u_center: { value: new Vector2() }, u_size: { value: new Vector2(1, 1) }, u_rot: { value: 0 }, u_aspect: { value: 16 / 9 },
   };
@@ -417,12 +438,21 @@ export class WorldSprite {
     this.mesh.visible = a > 0.002;
   }
 
+  /** the emoji in the song's three inks (linear) */
+  inks(i: Inks): void {
+    const u = this.material.uniforms;
+    u.u_inks.value = 1;
+    u.u_tintAmt.value = 1;
+    setInks(u, i);
+  }
+
   /** package 12B: draw the map as a die-cut sticker (texture: stickers.ts) */
-  sticker(p: { paper: RGB; ink: RGB; line: boolean; sat: number; lift: number; fold: readonly [number, number, number] }): void {
+  sticker(p: { paper: RGB; ink: RGB; mid?: RGB; line: boolean; sat: number; lift: number; fold: readonly [number, number, number] }): void {
     const u = this.material.uniforms;
     u.u_kind.value = 1;
     (u.u_light.value as Vector3).set(...p.paper);
     (u.u_dark.value as Vector3).set(...p.ink);
+    if (p.mid) (u.u_midInk.value as Vector3).set(...p.mid);
     u.u_line.value = p.line ? 1 : 0;
     u.u_sat.value = p.sat;
     u.u_lift.value = p.lift;
@@ -544,7 +574,7 @@ void main() {
   gl_Position = v_a > 0.0 ? vec4(pos.x / (u_aspect * 0.5), pos.y / 0.5, 0.0, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
 }
 `;
-const particleFrag = /* glsl */ `
+const particleFrag = INK3 + /* glsl */ `
 uniform sampler2D u_map;
 uniform float u_alpha;
 uniform vec4 u_textBox;
@@ -557,7 +587,7 @@ void main() {
   vec4 c = texture2D(u_map, vUv);
   float keep = smoothstep(0.0, 0.05, sdBox(v_s - u_textBox.xy, u_textBox.zw) - u_keepPad);
   float a = u_alpha * v_a * keep;
-  gl_FragColor = vec4(c.rgb * a, c.a * a);
+  gl_FragColor = vec4(ink3(c.rgb / max(c.a, 1e-4)) * c.a * a, c.a * a);
   #include <colorspace_fragment>
 }
 `;
@@ -587,6 +617,7 @@ export class EmojiParticles {
         u_map: { value: map }, u_time: { value: 0 }, u_dur: { value: 2 }, u_aspect: { value: 16 / 9 }, u_size: { value: 0.05 },
         u_origin: { value: new Vector2() }, u_originHalf: { value: new Vector2(0.1, 0.05) }, u_count: { value: count },
         u_exit: { value: 0 }, u_alpha: { value: 1 }, u_textBox: { value: new Vector4() }, u_keepPad: { value: 0.03 },
+        u_dark: { value: new Vector3() }, u_midInk: { value: new Vector3() }, u_light: { value: new Vector3(1, 1, 1) },
       },
     });
     this.mesh = new Mesh(g, this.material);
@@ -596,9 +627,10 @@ export class EmojiParticles {
 
   set(p: {
     time: number; dur: number; aspect: number; size: number; origin: [number, number]; originHalf: [number, number];
-    count: number; exit: number; alpha: number; textBox: readonly number[]; keepPad: number;
+    count: number; exit: number; alpha: number; textBox: readonly number[]; keepPad: number; inks: Inks;
   }): void {
     const u = this.material.uniforms;
+    setInks(u, p.inks);
     u.u_time.value = p.time;
     u.u_dur.value = p.dur;
     u.u_aspect.value = p.aspect;

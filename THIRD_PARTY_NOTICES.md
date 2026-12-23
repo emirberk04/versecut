@@ -22,6 +22,12 @@ The CC BY-SA license of OpenMoji applies to those emoji files only, not to the r
 |---|---|---|
 | mediaremote-adapter (Jonas van den Berg and contributors) | `vendor/mediaremote-adapter/` | BSD 3-Clause — see its `LICENSE` |
 
+## Optional download
+
+| What | Where | License |
+|---|---|---|
+| Word sync model, converted to Core ML and reduced to 8 bits from [w2v-bert-2.0-music-lyrics-ctc](https://huggingface.co/mrfakename/w2v-bert-2.0-music-lyrics-ctc) (mrfakename; base model facebook/w2v-bert-2.0) | release `word-sync-model-v1`, not in this repository | MIT |
+
 ## Libraries (installed through npm / Cargo)
 
 - three.js, troika-three-text, postprocessing, roughjs, lottie-web, yaml, @tauri-apps/api — MIT (lottie-web: MIT)

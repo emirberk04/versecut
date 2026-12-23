@@ -68,6 +68,7 @@ import type {
 } from '../core/types';
 import { countSyllables } from '../core/timing/syllables';
 import { rescoreHeroWithBeat } from '../plan/hero';
+import { shotPlan } from './shots';
 import { isArcStage, songArc } from '../plan/arc';
 import { getMotionOverrides } from '../debug/overrides';
 import { isStopword, normalizeWord } from '../plan/stopwords';
@@ -88,6 +89,7 @@ import {
   type DropReaction, type InstrumentalWindow, type SongMusicEvents,
 } from './musicState';
 import { PAYOFF, PayoffTracker, payoffHitSec, payoffKick } from './payoff';
+import { PartsTracker, singingAt } from '../core/audio/parts';
 import { Trauma, shakeAt } from './trauma';
 import { FLASH_LIMIT, FlashGovernor } from './flashGovernor';
 import { motionScale, planStyle } from '../plan/profile';
@@ -245,6 +247,8 @@ export class Director {
   private dropDecision: { at: number; kind: DropReaction; strength: number; block: number } | null = null;
   /** package 3: the song's payoff moments (src/director/payoff.ts) and the camera answer to the one in progress */
   private payoff = new PayoffTracker();
+  /** package 22: kick → background, snare → cuts, bass → light, voice → type */
+  private readonly parts = new PartsTracker();
   private payoffDecision: { key: string; kind: DropReaction } | null = null;
   /** package 6A: every flash passes through here (WCAG 2.3.1) */
   readonly flash: FlashGovernor;
@@ -305,6 +309,7 @@ export class Director {
     this.assignPlan(plan);
     this.budget.scale = motionScale(planStyle(plan)).budget;
     this.flash.reset();
+    this.parts.reset();
     this.latchedMood = null;
     this.heroCache.clear();
     this.lastTime = null;
@@ -473,6 +478,10 @@ export class Director {
       trauma: 0, shake: { x: 0, y: 0, rot: 0 }, flash: 0,
       bigMove: { remaining: 0, owner: null, cooldownUntil: -Infinity },
       camera: [], mood: input.mood ?? null, music, cameraLanguage: style.id,
+      parts: { ...this.parts.update({
+        dt: pdt, jumped, playing: input.playing, beat, audio: input.audio,
+        singing: !!plan0 && singingAt(plan0.lyrics.lines, this.textLines, t),
+      }) },
     };
 
     const plan = this.plan;
@@ -598,7 +607,7 @@ export class Director {
     // camera cues: schedule (memoised) sampled at t; big cues count against the block budget
     const schedule = this.cameraSchedule(beat.beatSec, beat.locked, style);
     const clock: BeatClock | null = beat.locked && grid && grid.bpm && grid.phaseMs !== null
-      ? { phaseSec: grid.phaseMs / 1000, beatSec: beat.beatSec, bpm: grid.bpm } : null;
+      ? { phaseSec: grid.phaseMs / 1000, beatSec: beat.beatSec, bpm: grid.bpm, backbeat: this.parts.parts.backbeat } : null;
     // sampled at the picture clock: in a sudden silence the camera freezes with everything else
     const cam = cameraCuesAt(schedule, p, clock, this.decay);
     frame.camera = cam.cues;
@@ -627,6 +636,7 @@ export class Director {
         for (const w of dl.words) if (w.appearTime >= b.start && w.appearTime < b.open + WORD_LEAD_SEC && w.visible) w.enterProgress = 1;
       }
       dl.cameraMode = schedule.lines.find((l) => l.lineIndex === dl.lineIndex)?.mode ?? 'static';
+      if (getMotionOverrides().shots !== 'off') dl.shot = shotPlan(this.plan, style.id, (input.comfort?.calm ?? 0) > 0.5).get(dl.lineIndex);
       // shouts found live: a short focused punch (the static ones are in the schedule)
       const statics = this.lineVocals(dl.lineIndex, beat.beatSec);
       for (const w of dl.words) {

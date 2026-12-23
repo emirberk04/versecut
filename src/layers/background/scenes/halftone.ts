@@ -7,6 +7,9 @@
 // Reaction: bass swells the dots (the print "breathes"); the chorus SWAPS the colour plates and
 // re-cuts the shapes in one hard cut (threshold on warmth — no fade); behind the lyric the
 // solid ink breaks up into a light screen so the words stay clean.
+// Story (package 22): a print in the making. One ink in the first verse, the second plate comes in with the
+// song, the third only at its height; at the end the solids dissolve back into dots. The dots swell
+// round the word being sung, and a hero word sends a wave through the screen.
 import type { SceneDef } from './types';
 
 const fragment = /* glsl */ `
@@ -51,25 +54,29 @@ vec3 sceneColor(vec2 p) {
   vec3 inkC = inkAt(u_glowLab, min(max(u_glowLab.x, gL + 0.3), top * 1.05), 0.05);
 
   float hold = textHold();
-  float gain = u_a.z * (1.0 - 0.55 * hold);
+  float voice = 0.55 * wordGlow(p, 0.2) + 0.8 * wordRings(p, 0.55, 0.07);
+  float gain = u_a.z * (0.8 + 0.3 * TIDE);
+  float inkTwo = smoothstep(0.1, 0.5, TIDE + 0.3 * AGE);
+  float inkThree = smoothstep(0.55, 0.9, TIDE);
+  float flat1 = 0.02 + 0.5 * TURN + 0.18 * (1.0 - TIDE);
   float cell = u_a.x;
   float ang = u_a.y;
 
   // plate A: a solid flat shape + a halftone fall-off around it
   // the flat solids never sit behind the lyric (its real box + pad); the dots only thin out
   float kout = textKeepOut(p, 0.04, 0.1);
-  float solidA = aastep(0.02, n1) * (1.0 - 0.85 * hold) * kout;
-  float toneA = smoothstep(-0.3, 0.02, n1) * 0.6 * gain;
+  float solidA = aastep(flat1, n1) * (1.0 - 0.85 * hold) * kout;
+  float toneA = smoothstep(-0.3, 0.02, n1) * 0.6 * gain * (1.0 + voice) + 0.35 * voice;
   float covA = max(solidA, dotScreen(p, cell, ang, toneA));
 
   // plate B: smaller accent shapes, screened at another angle (30° apart, like a real print)
   float shareB = u_b.w;
-  float solidB = aastep(0.32 - 0.18 * shareB, n2) * (1.0 - 0.9 * hold) * kout;
-  float toneB = smoothstep(0.0, 0.32 - 0.18 * shareB, n2) * 0.55 * gain;
+  float solidB = aastep(0.32 - 0.18 * shareB + 0.5 * TURN, n2) * step(0.5, inkTwo) * (1.0 - 0.9 * hold) * kout;
+  float toneB = smoothstep(0.0, 0.32 - 0.18 * shareB, n2) * 0.55 * gain * inkTwo * (1.0 + voice);
   float covB = max(solidB, dotScreen(p, cell * 0.92, ang + 0.5236, toneB));
 
   // plate C: coarse glow dots inside the accent shapes only (the "third ink" detail)
-  float covC = dotScreen(p, cell * 1.6, ang - 0.5236, 0.22 * gain) * solidB * (1.0 - hold);
+  float covC = dotScreen(p, cell * 1.6, ang - 0.5236, 0.22 * gain * inkThree) * solidB * (1.0 - hold);
 
   vec3 lab = ground;
   lab = mix(lab, inkA, covA);
@@ -92,7 +99,7 @@ export const halftoneScene: SceneDef = {
       a: [
         0.024 * (0.85 + 0.3 * (v.warp - 0.8) / 0.5),
         (angle * Math.PI) / 180,
-        0.85 + 0.2 * d.level + 0.22 * d.bass + 0.04 * d.pulse,
+        0.85 + 0.2 * d.level + 0.22 * d.bass,
         d.warm > 0.5 ? 1 : 0,
       ],
       b: [v.r[0], v.r[1], v.speed, v.r[3]],

@@ -323,7 +323,7 @@ const STYLES: Record<CameraStyleId, CameraStyle> = {
     id: 'bounce', handheld: 0.25, bounce: true,
     extras: { arc: 0.15, drift: 0.1, boom: 0.25, rack: 0.05, dutch: 0.1, dolly: 0.15, step: 0.5, strength: 0.7 },
     follow: { journeys: 'chorus', tightness: 0.65, leadBeats: 0.15, flyBeats: 0.6, flyIntensity: 0.7, revealBeats: 1.5, revealRollChance: 0.2, hold: 0.6, orbitFromBeats: 4, snap: 0.7 },
-    punchChorus: { every: 1, strength: 0.6 }, punchVerse: { every: 2, strength: 0.3 },
+    punchChorus: { every: 2, strength: 0.65 }, punchVerse: { every: 2, strength: 0.3 },
     pushIn: { chance: 0.5, strength: 0.4, chorus: false },
     pullBack: { strength: 0.5, lineEndChance: 0 },
     rollChance: 0.35, whipChance: 0.25,
@@ -334,7 +334,7 @@ const STYLES: Record<CameraStyleId, CameraStyle> = {
     id: 'hype', handheld: 0.4, bounce: false,
     extras: { arc: 0.15, drift: 0.05, boom: 0.3, rack: 0, dutch: 0.3, dolly: 0.3, step: 0.7, strength: 0.9 },
     follow: { journeys: 'all', tightness: 0.85, leadBeats: 0.1, flyBeats: 0.5, flyIntensity: 0.9, revealBeats: 1, revealRollChance: 0.3, hold: 0.6, orbitFromBeats: 4, snap: 0.9 },
-    punchChorus: { every: 1, strength: 0.9 }, punchVerse: { every: 2, strength: 0.4 },
+    punchChorus: { every: 2, strength: 0.95 }, punchVerse: { every: 2, strength: 0.4 },
     pushIn: { chance: 0.3, strength: 0.3, chorus: false },
     pullBack: { strength: 0.4, lineEndChance: 0 },
     rollChance: 0.25, whipChance: 0.5,
@@ -345,7 +345,7 @@ const STYLES: Record<CameraStyleId, CameraStyle> = {
     id: 'heavy', handheld: 0.45, bounce: false,
     extras: { arc: 0.1, drift: 0.05, boom: 0.35, rack: 0, dutch: 0.5, dolly: 0.45, step: 0.5, strength: 1 },
     follow: { journeys: 'all', tightness: 1, leadBeats: 0.05, flyBeats: 0.4, flyIntensity: 1, revealBeats: 1, revealRollChance: 0.3, hold: 0.7, orbitFromBeats: 4, snap: 1 },
-    punchChorus: { every: 1, strength: 0.8 }, punchVerse: { every: 4, strength: 0.35 },
+    punchChorus: { every: 2, strength: 0.9 }, punchVerse: { every: 4, strength: 0.35 },
     pushIn: { chance: 0.4, strength: 0.5, chorus: false },
     pullBack: { strength: 0.5, lineEndChance: 0 },
     rollChance: 0.45, whipChance: 0.25,
@@ -609,6 +609,8 @@ export interface CameraSchedule {
   seed: number;
   /** section blocks in the arc's 'break' stage: no beat punches there */
   breakBlocks?: ReadonlySet<number>;
+  /** package 22: the song has a chorus → its verses are plain (no beat punches) */
+  plainVerse?: boolean;
   /** package 11C: the song's director moments (blackouts, single light, title drop) at this tempo */
   moments: MomentPlan;
   /** package 11C: hold (beats) of lines that stay longer than lineHoldBeats says (the ascension's last line) */
@@ -644,6 +646,7 @@ export function buildCameraSchedule(input: CueScheduleInput): CameraSchedule {
   const arc = input.arc === undefined ? songArc(plan) : input.arc;
   const arcOf = (lineIndex: number) => arc?.at(lineIndex) ?? null;
   const isBreak = (lineIndex: number) => arcOf(lineIndex)?.stage === 'break';
+  out.plainVerse = out.lines.some((l) => l.plan.section === 'chorus');
   out.breakBlocks = new Set(arc ? arc.blocks.filter((b) => b.stage === 'break').map((b) => b.blockIndex) : []);
   const lyricLines = plan.lyrics.lines;
   const n = input.textLines.length;
@@ -1439,6 +1442,8 @@ function lineAt(schedule: CameraSchedule, time: number): CameraSchedule['lines']
 }
 
 export interface BeatClock {
+  /** parity of the beats the snare falls on (src/core/audio/parts.ts); default 0 */
+  backbeat?: 0 | 1;
   /** song time (s) of any beat; beats are at phaseSec + k · beatSec */
   phaseSec: number;
   beatSec: number;
@@ -1454,16 +1459,19 @@ export function beatPunch(schedule: CameraSchedule, clock: BeatClock, k: number)
   if (hasText && !on) return null; // breath: only drift
   if (on && schedule.breakBlocks?.has(on.plan.blockIndex)) return null; // the arc's break: no punches
   if (on && schedule.moments.light?.blockIndex === on.plan.blockIndex) return null; // single light: locked off
+  if (schedule.plainVerse && on && on.plan.section === 'verse') return null;
   const rule = punchRule(style, on ? on.plan.section : null, on ? on.plan.flags.isLastChorus : false);
   if (rule.every === 0) return null;
   const every = rule.every * (clock.bpm >= 150 ? 2 : 1);
-  if (((k % every) + every) % every !== 0) return null;
+  // package 22: a punch is a cut, and cuts belong to the snare
+  const n = k - (clock.backbeat ?? 0);
+  if (((n % every) + every) % every !== 0) return null;
   const duration = punchSeconds(clock.beatSec);
   for (const q of schedule.quiet) if (tb < q.end && tb + duration > q.start) return null;
   return {
     id: 'zoom-punch', reason: 'beat', start: tb, duration,
     intensity: punchIntensity(rule, on ? on.plan.intensity : 0.5),
-    sign: style.bounce && (((k / every) % 2) + 2) % 2 === 1 ? -1 : 1,
+    sign: style.bounce && (((n / every) % 2) + 2) % 2 === 1 ? -1 : 1,
     seed: mixSeed(schedule.seed, k, 0x7b),
     big: false, blockIndex: on ? on.plan.blockIndex : -1, lineIndex: on ? on.lineIndex : -1,
   };

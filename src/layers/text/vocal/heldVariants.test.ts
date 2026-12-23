@@ -3,7 +3,7 @@ import { makeVocalState } from '../../shared/vocalState';
 import { REF_FONT_SIZE, restPose, type GlyphTarget, type Pose, type WordTarget } from '../entrances';
 import { held } from './held';
 import {
-  HELD_VARIANTS, multiplyCount, multiplyIndex, pickHeldVariant, writtenRunEnd, type HeldVariant,
+  HELD_LONG, HELD_SHORT, HELD_VARIANTS, multiplyCount, multiplyIndex, pickHeldVariant, writtenRunEnd, type HeldVariant,
 } from './heldVariants';
 
 const GW = 60;
@@ -65,7 +65,16 @@ describe('held variants', () => {
       // something visible in the middle, and distinct variants look distinct
       expect(isRest(run(variant, 11).glyphs![2].pose) && isRest(run(variant, 11).pose), variant).toBe(false);
     }
-    const sig = (v: HeldVariant) => JSON.stringify(run(v, 11.1).glyphs!.map((g) => [g.pose.x, g.pose.y, g.pose.scaleX].map((n) => n.toFixed(2))));
+    // it ends where it rests: nothing jumps on the last frame
+    for (const variant of HELD_VARIANTS) {
+      const last = run(variant, 11.998);
+      for (const g of last.glyphs!) {
+        expect(Math.abs(g.pose.x) + Math.abs(g.pose.y), variant).toBeLessThan(0.5);
+        expect(Math.abs(g.pose.rotZ) + Math.abs(Math.sin(g.pose.rotY)) + Math.abs(g.pose.scaleX - 1) + g.pose.stroke, variant).toBeLessThan(0.02);
+        expect(g.pose.opacity, variant).toBeGreaterThan(0.98);
+      }
+    }
+    const sig = (v: HeldVariant) => JSON.stringify(run(v, 11.1).glyphs!.map((g) => [g.pose.x, g.pose.y, g.pose.scaleX, g.pose.rotZ, g.pose.rotY, g.pose.stroke, g.pose.whiten].map((n) => n.toFixed(2))));
     expect(new Set(HELD_VARIANTS.map(sig)).size).toBe(HELD_VARIANTS.length);
   });
 
@@ -75,6 +84,20 @@ describe('held variants', () => {
     expect(pickHeldVariant(base)).toBe(pickHeldVariant(base));
     const weak = new Set(Array.from({ length: 40 }, (_, i) => pickHeldVariant({ ...base, strength: 0.25, seed: i })));
     expect([...weak]).toEqual(['track']);
+    expect(pickHeldVariant({ ...base, strength: 0.25, durSec: 0.6 })).toBe('gleam');
+    // short and long holds draw from their own pools; every variant is reachable
+    const seen = new Set<HeldVariant>();
+    for (let i = 0; i < 400; i++) {
+      const energy = (i % 5) / 4;
+      const short = pickHeldVariant({ ...base, durSec: 0.7, energy, seed: i });
+      const long = pickHeldVariant({ ...base, durSec: 2, energy, seed: i });
+      expect(HELD_SHORT).toContain(short);
+      expect(HELD_LONG).toContain(long);
+      seen.add(short).add(long);
+      // found while it is sung: the word was already lit, so it cannot start as an outline
+      expect(pickHeldVariant({ ...base, durSec: 2, energy, seed: i, early: false })).not.toBe('pour');
+    }
+    expect(seen.size).toBe(HELD_VARIANTS.length);
     const all = new Set(Array.from({ length: 200 }, (_, i) => pickHeldVariant({ ...base, text: 'hello', durSec: 2, seed: i })));
     expect(all.size).toBeGreaterThanOrEqual(4);
     // the previous variant is penalised

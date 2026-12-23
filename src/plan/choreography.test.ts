@@ -1,6 +1,7 @@
 // Package 12A: choreography across lines (choreography.ts), the dock column, the title drop
 // layout, the montage timing and the split-diopter seam.
 import { describe, expect, it } from 'vitest';
+import { planIntertitles } from './choreography';
 import { buildLines } from '../core/lyrics/LyricsService';
 import { splitLineIntoWords } from '../core/timing/wordTiming';
 import type { LyricsResult } from '../core/types';
@@ -138,11 +139,13 @@ describe('title drop', () => {
 });
 
 describe('cards, holds, montage, answers', () => {
-  it('word cards: editorial / cinematic, ≤ 3, never right before the title drop', () => {
+  it('word cards: none on their own (user, 22 Dec 2026); asked for, ≤ 3 and always before a new block', () => {
     let n = 0;
     for (const s of seeds) {
       const p = plan(s, 'editorial', 3);
-      for (const c of p.intertitles ?? []) { n++; expect(p.lines[c.lineIndex].titleDrop).toBeUndefined(); }
+      expect(p.intertitles).toBeUndefined();
+      planIntertitles(p, true);
+      for (const c of p.intertitles ?? []) { n++; expect(p.lines[c.lineIndex].blockIndex).toBeGreaterThan(0); }
       expect((p.intertitles ?? []).length).toBeLessThanOrEqual(3);
     }
     expect(n).toBeGreaterThan(4);

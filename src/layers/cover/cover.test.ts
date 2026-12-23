@@ -245,7 +245,7 @@ describe('moment choice', () => {
     expect(chooseMoments(late, ws, { emblem: false, title: false, words: false, coverStyle: null })).toEqual([]);
   });
 
-  it('arc: resolve / open favour the title, the peak the cover; only the peak plays big', () => {
+  it('arc: only the peak plays big; no words while nobody sings', () => {
     const tally = (stage: 'open' | 'peak' | 'resolve') => {
       const n: Record<MomentKind, number> = { emblem: 0, cover: 0, title: 0, words: 0 };
       for (let seed = 1; seed <= 200; seed++) {
@@ -261,8 +261,8 @@ describe('moment choice', () => {
     const open = tally('open');
     const peak = tally('peak');
     const resolve = tally('resolve');
-    expect(resolve.title).toBeGreaterThan(peak.title);
-    expect(open.title).toBeGreaterThan(peak.title);
+    // title and hook words are off in automatic choice (user, 22 Dec 2026): the song's object plays the gap
+    for (const n of [open, peak, resolve]) { expect(n.title + n.words).toBe(0); expect(n.emblem).toBeGreaterThan(0); }
     // cover moments are off in automatic choice (user, 8 Dec 2026)
     expect(peak.cover + resolve.cover + open.cover).toBe(0);
     expect(MOMENT_KINDS.length).toBe(4);

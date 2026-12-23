@@ -307,11 +307,15 @@ describe('beat punches', () => {
     const hype = chorusBeats('hype');
     const groove = chorusBeats('groove');
     const bounce = chorusBeats('bounce');
-    expect(hype.length).toBeGreaterThan(groove.length * 1.5);
+    // package 22: punches are the snare's: every one on a back-beat, whichever parity it has
+    expect(hype.length).toBeGreaterThan(groove.length * 0.7);
+    expect(hype.every((x) => x.k % 2 === 0)).toBe(true);
+    const odd = schedule(plan, 'hype');
+    for (let k = 0; k < 240; k++) if (k % 2 === 0) expect(beatPunch(odd, { ...clock, backbeat: 1 }, k)).toBeNull();
     expect(Math.min(...hype.map((x) => x.p.intensity))).toBeGreaterThan(Math.max(...groove.map((x) => x.p.intensity)));
     expect(groove.every((x) => x.k % 2 === 0)).toBe(true);
     expect(groove.every((x) => x.p.sign === 1)).toBe(true);
-    for (const { k, p } of bounce) expect(p.sign).toBe(k % 2 === 0 ? 1 : -1);
+    for (const { k, p } of bounce) expect(p.sign).toBe(k % 4 === 0 ? 1 : -1);
     expect(bounce.some((x) => x.p.sign === -1)).toBe(true);
   });
 
@@ -393,8 +397,8 @@ describe('Director: frame.camera / frame.mood', () => {
     const g = none.update({ songTime: 3, playing: true, grid: null, audio: null });
     expect(g.mood).toBeNull();
     expect(ids(g.camera)).toEqual(['handheld']);
-    // no plan but a beat: hype punches on every 2nd beat (verse rule), groove (no mood) none
-    const beat = none.update({ songTime: 4.11, playing: true, grid, audio: null, mood: MOODS.highEnergyRap });
+    // no plan but a beat: hype punches on the back-beat (default: 2 and 4), groove (no mood) none
+    const beat = none.update({ songTime: 4.61, playing: true, grid, audio: null, mood: MOODS.highEnergyRap });
     expect(ids(beat.camera)).toEqual(['handheld', 'zoom-punch']);
     const d2 = new Director();
     expect(ids(d2.update({ songTime: 4.11, playing: true, grid, audio: null }).camera)).toEqual(['handheld']);

@@ -7,6 +7,9 @@
 // Motion: a pure function of the beat index (or of song time without a locked grid): every
 // bar (chorus) / two bars (verse) half of the shapes jump to a new slot position in three
 // stepped frames (animation "on twos"); between snaps nothing moves. Seek-safe by design.
+// Story (package 22): a table filling with paper. Two sheets in the first verse, all six at the song's height;
+// at the end they are drawn off again until one is left. A hero word lands like a hand on the table:
+// the sheets jump. Sheets change places on the snare.
 import type { SceneDef } from './types';
 
 const fragment = /* glsl */ `
@@ -110,6 +113,14 @@ vec3 sceneColor(vec2 p) {
     vec4 a = pose(i, ki - 1.0, halfS);
     vec4 b = pose(i, ki, halfS);
     vec4 ps = moving ? mix(a, b, m) : b;
+    // the hand lays sheet i down when the story reaches it (in held steps, like everything here)
+    float need = i < 1.5 ? -1.0 : 0.08 + 0.12 * (i - 2.0);
+    float in1 = floor(smoothstep(need, need + 0.1, TIDE - 0.6 * TURN * step(0.5, i)) * 5.0) / 5.0;
+    if (in1 <= 0.0) continue;
+    ps.xy += normalize(ps.xy * vec2(1.0, 1.6)) * (1.0 - in1) * 0.75;
+    float hit = wordHit();
+    ps.xy += normalize(ps.xy) * 0.018 * hit;
+    ps.z += (hash12(vec2(i, 3.3)) - 0.5) * 0.16 * hit;
     // a sheet never lies behind the lyric: it slides just clear of the lyric's box
     ps.xy = pushOutOfText(ps.xy, shapeExt(i, ps.w, ps.z), 0.05);
     vec2 q = rot2(p - ps.xy, -ps.z);

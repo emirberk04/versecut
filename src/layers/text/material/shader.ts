@@ -42,6 +42,9 @@ export function createMaterialUniforms() {
     uMatView: { value: [0, 0, 1, 0] as [number, number, number, number] },
     /** drawing buffer width, height (px), dither cell (screen heights) */
     uMatRes: { value: [1920, 1080, 0.008] as [number, number, number] },
+    /** package 22, the light of the frame: x, y (screen heights), strength, wetness; linear colour */
+    uMatKey: { value: [0, 0, 0, 0] as [number, number, number, number] },
+    uMatKeyCol: { value: [1, 1, 1] as [number, number, number] },
     /** 1 while troika draws the outline / halo pass (set per pass in onBeforeRender) */
     uMatPass: { value: 0 },
     /** Paket 11A entrance masks (local units): spotlight / iris [x, y, r, on], pen [x, strength, band, –], fx [bleed, corona, –, –] */
@@ -94,6 +97,8 @@ uniform vec4 uMatView;
 uniform vec3 uMatRes;
 uniform float uMatPass;
 uniform vec4 uMatLight, uMatIris, uMatPen, uMatFx;
+uniform vec4 uMatKey;
+uniform vec3 uMatKeyCol;
 
 float matNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
@@ -131,6 +136,14 @@ vec4 matGlass(vec4 c, vec2 L, float d, float aa, float k) {
   float edge = smoothstep(-band, -0.1, d);
   float bead = smoothstep(0.62, 0.8, matNoise(L * 0.32 + uMatSeed * 13.0));
   col = mix(col, min(col * 1.15 + 0.03, vec3(1.0)), edge * (1.0 - bead) * 0.18 * k);
+  // package 22: in the downpour the letter itself is wet — beads sit on it, each with a light
+  // upper edge and a denser lower one
+  if (uMatKey.w > 0.01) {
+    vec2 g = L * 0.085 + uMatSeed * 3.0;
+    float h0 = matNoise(g), h1 = matNoise(g + vec2(-0.12, 0.16));
+    float in0 = smoothstep(0.66, 0.7, h0) * uMatKey.w * smoothstep(-0.3, -1.2, d);
+    col = mix(col, clamp(col * (1.0 + 3.2 * (h0 - h1)) + 0.05 * step(0.0, h0 - h1), 0.0, 1.0), in0 * 0.75);
+  }
   return vec4(col, c.a * (1.0 - 0.4 * k * edge * bead));
 }
 
@@ -184,7 +197,8 @@ vec4 matFilm(vec4 c, vec2 L, float d, float aa, float k) {
 
 vec4 matDither(vec4 c, vec2 L, float d, float k) {
   // the letter edge dithered on the scene's own Bayer grid (cells pinned to the scene plane)
-  if (uMatRes.z <= 0.0) return c;
+  // package 22: only the hero goes to pixels; a thin small word would fall apart
+  if (uMatRes.z <= 0.0 || uMatHero < 0.5) return c;
   vec2 s = (gl_FragCoord.xy - 0.5 * uMatRes.xy) / uMatRes.y;
   float cr = cos(uMatView.w), sr = sin(uMatView.w);
   vec2 p = mat2(cr, sr, -sr, cr) * s / uMatView.z + uMatView.xy;
@@ -194,7 +208,7 @@ vec4 matDither(vec4 c, vec2 L, float d, float k) {
   // never wider than a hairline of the letter (words are laid out at 100 units per em): a small or
   // thin word keeps its strokes and only its very edge goes to pixels
   float emCells = 100.0 * perUnit / uMatRes.z;
-  float band = min(0.7 + 1.3 * k, 0.009 * emCells);
+  float band = min(0.7 + 1.3 * k, 0.0055 * emCells);
   float ramp = clamp(inCells / max(band, 0.02), 0.0, 1.0);
   float keep = ramp >= 1.0 ? 1.0 : step(matBayer8(id), ramp);
   return vec4(c.rgb, c.a * keep);
@@ -247,6 +261,24 @@ export const MAT_FRAGMENT_CODE = /* glsl */ `
     vec4 matR = matApply(uMatA, matC, matL, matD, matAa, matK, matOutline);
     if (uMatT > 0.0) matR = mix(matR, matApply(uMatB, matC, matL, matD, matAa, matK, matOutline), uMatT);
     gl_FragColor = mix(matC, matR, uMatStrength);
+  }
+  // package 22: the letters stand in the light of the frame (the lamp in the scene, or the song's
+  // object): a rim on the edge that faces it, its colour near it, a hair of shade on the far edge
+  if (!matOutline && uMatKey.z > 0.01 && gl_FragColor.a > 0.0) {
+    vec2 kS = (gl_FragCoord.xy - 0.5 * uMatRes.xy) / uMatRes.y;
+    vec2 kD = uMatKey.xy - kS;
+    float kR = length(kD);
+    float kd = troikaGetFragDistValue();
+    vec2 kn = vec2(dFdx(kd), dFdy(kd));
+    float kf = dot(kn / max(length(kn), 1e-5), kD / max(kR, 1e-4));
+    float near = uMatKey.z * exp(-kR * kR * 1.1);
+    float lum = max(dot(uMatKeyCol, vec3(0.2126, 0.7152, 0.0722)), 0.02);
+    vec3 tint = clamp(uMatKeyCol / lum, 0.0, 2.2);
+    float rimBand = smoothstep(-3.4, -0.4, kd);
+    gl_FragColor.rgb = min(gl_FragColor.rgb * mix(vec3(1.0), tint, 0.16 * near), vec3(1.0));
+    gl_FragColor.rgb *= 1.0 - 0.2 * uMatKey.z * rimBand * smoothstep(0.1, 0.9, -kf);
+    vec3 hot = clamp(uMatKeyCol / max(max(uMatKeyCol.r, uMatKeyCol.g), max(uMatKeyCol.b, 1e-3)), 0.0, 1.0);
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, max(gl_FragColor.rgb, mix(hot, vec3(1.0), 0.45)), 0.75 * (0.35 * uMatKey.z + 0.65 * near) * rimBand * smoothstep(0.0, 0.8, kf));
   }
   // hand-lettered hero: written on left → right behind a slanted pen front, erased the same way
   if (uMatWrite.x < 0.999 || uMatWrite.y > 0.001) {

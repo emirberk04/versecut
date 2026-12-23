@@ -8,6 +8,8 @@
 // typeface or layout is copied (every ink comes from the cover).
 // Differs from metaball (bouncing, merging blobs) and cut-paper (fibre, shadow): these are flat
 // vector plates that never touch softly. Shapes slide clear of the lyric's box.
+// Story (package 22): a party arriving. Two plates in the first verse, five in the chorus, one left at the
+// end. A hero word knocks: every plate swells for a moment.
 import type { SceneDef } from './types';
 
 export const WRAPPED_GRID = 16;
@@ -71,6 +73,9 @@ vec3 sceneColor(vec2 p) {
       s.xyz = mix(s0.xyz, s1.xyz, mixK);
       kindA = s0.w;
     }
+    float come = i < 1.5 ? 1.0 - TURN * step(0.5, i) : smoothstep(0.1 * (i - 1.5), 0.1 * (i - 1.5) + 0.12, TIDE + 0.2 * AGE) * (1.0 - TURN);
+    if (come <= 0.02) continue;
+    s.z *= come * (1.0 + 0.1 * wordHit());
     s.xy = pushOutOfText(s.xy, vec2(s.z), 0.04);
     vec2 q = p - s.xy;
     float d = mix(wrapSd(q, s.z, kindA), wrapSd(q, s.z, s1.w), mixK);

@@ -7,6 +7,9 @@
 // test pattern, the per-song symbol systems of Bon Iver's 22, A Million — type as texture,
 // read only when you look for it. The lyric in front stays full brightness: the wall is
 // ≈ 10–20 % luminance and sinks further behind the text.
+// Story (package 22): the wall remembers. It starts with a few lit rows and fills with the song's words as
+// they are sung; at the end the rows go out again. The rows the voice crosses light up round the
+// word, accent rows change on the snare.
 import type { SceneDef } from './types';
 import { buildTypeWallTexture, prepareTypeWall } from './typeWallText';
 
@@ -45,8 +48,12 @@ vec3 sceneColor(vec2 p) {
   vec3 hot = capL(vec3(u_accentLab.x, u_accentLab.yz * 1.1), 0.78);
   // round 3 (user): the lyric must not cast a dark patch on the wall — the wall stays even
   // behind it; the ink ceiling keeps the lyric's contrast (meta.textScrim keeps a light scrim)
-  float bright = u_a.z;
+  // rows come on one by one with the song, the chorus lights them all
+  float lit = smoothstep(-0.05, 0.12, max(0.22 + 0.55 * AGE, 1.3 * TIDE) * (1.0 - 0.75 * TURN) - hash12(vec2(j, 55.0) + u_b.xy));
+  float bright = u_a.z * (0.22 + 0.78 * lit);
+  float voice = clamp(0.8 * wordGlow(p, 0.16) + 0.9 * wordRings(p, 0.6, 0.08), 0.0, 1.0);
   vec3 lab = mix(ground, flip ? hot : ink, glyph * (flip ? 0.75 : 1.0) * bright);
+  lab = mix(lab, hot, glyph * voice * 0.85);
   // hairline rules between some rows (test-pattern feel)
   float rule = (1.0 - aastep(0.012, fy)) * step(0.72, hash12(vec2(j, 41.0) + u_b.yx));
   lab.x = mix(lab.x, ink.x, rule * 0.5 * bright);

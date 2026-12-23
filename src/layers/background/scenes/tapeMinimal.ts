@@ -10,6 +10,8 @@
 // Motion: none while a section plays. At a section cut the strips are re-laid — hard (the state
 // key is the section's lyric box + the chorus flag + the strip count; reported to the flash
 // governor). Each strip slides just clear of the lyric's box (pushOutOfText).
+// Story (package 22): a roll of tape. The strip is pulled out longer as the section goes on and torn off
+// short again at the end of the song. A hero word runs along it as a glint.
 import type { SceneDef } from './types';
 
 /** strips on screen for a section level: verse 1, chorus 2, last chorus / payoff 3 */
@@ -81,6 +83,8 @@ vec3 sceneColor(vec2 p) {
     float i = float(ii);
     if (i >= u_a.y) break;
     vec4 ps = tapePose(i, k, halfS);
+    // pulled off the roll with the song, peeled off at its end
+    ps.w *= (0.5 + 0.5 * smoothstep(0.0, 0.55, TIDE + 0.25 * AGE)) * (1.0 - 0.55 * TURN);
     // a strip never lies over the lyric: its axis-aligned bound slides out of the lyric's box
     float ca = abs(cos(ps.z)), sa = abs(sin(ps.z));
     vec2 ext = vec2(ca * ps.w + sa * hw, sa * ps.w + ca * hw);
@@ -102,6 +106,7 @@ vec3 sceneColor(vec2 p) {
     }
     float pocket = smoothstep(0.22, 0.34, gnoise(q * vec2(9.0, 15.0) + i * 5.0 + u_b.x * 9.0));
     fibre += cr * 0.05 - pocket * 0.022;
+    fibre += 0.13 * wordRings(p, 0.8, 0.05);
     float gloss = exp(-pow((q.y / hw - 0.38) / 0.16, 2.0)) * u_a.w * (0.6 + 0.4 * gnoise(vec2(q.x * 3.0, i)));
     float edgeD = smoothstep(0.75, 1.0, abs(q.y) / hw) * 0.035;
     vec3 t = tapeCol;

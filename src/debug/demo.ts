@@ -109,6 +109,8 @@ export interface DemoSource {
   music(songTime: number): SongMusicEvents;
   /** jump to a song time (seconds), optionally pausing there (console / screenshots: __vis.demo.seek(84, false)) */
   seek(sec: number, playing?: boolean): void;
+  /** the clock's length: a real record played on it (__vis.song) may be longer than the demo song */
+  setDuration(sec: number): void;
 }
 
 export function isDemoMode(): boolean {
@@ -146,7 +148,8 @@ function demoArtwork(): string | null {
 }
 
 export function createDemoSource(): DemoSource {
-  const { text, duration } = lrc();
+  const { text, duration: demoSec } = lrc();
+  let duration = demoSec;
   const lines = buildLines(text, duration);
   for (const l of lines) l.words = vocalWords(l) ?? splitLineIntoWords(l);
   // word-synced so main keeps these words (and their syllableTimes) instead of re-splitting
@@ -183,6 +186,7 @@ export function createDemoSource(): DemoSource {
     },
     lyrics,
     seek: (sec, playing) => set(sec, playing ?? info.playing),
+    setDuration: (sec) => { duration = sec; info = { ...info, duration: sec }; },
     grid() {
       // the beat that falls on song time 0, expressed on the performance.now() timeline
       return { bpm: BPM, confidence: 1, phaseMs: info.playing ? info.timestamp - info.elapsed * 1000 : performance.now() - info.elapsed * 1000 };

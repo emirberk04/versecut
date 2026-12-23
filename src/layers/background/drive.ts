@@ -30,9 +30,12 @@
 //  Breaths (frame.breath) lower the level by up to 18 % (smoothed).
 //
 // Audio → reaction (docs "Sese tepki eşlemesi"), all smoothed, never strobing:
-//   bass   → slow swell (attack 0.12 s, release 0.7 s) → brightness / scale
-//   beat   → small pulse (beat.pulse × 0.5, only with a locked grid)
-//   onset  → spark envelope (onsetStrength, release 0.35 s) → a subset of particles flare
+// (package 22: one job per instrument, src/core/audio/parts.ts)
+//   bass   → the light: slow swell (attack 0.12 s, release 0.7 s)
+//   kick   → the movement: the scene plane is pushed a little, particles with it (`pulse`)
+//   snare  → the cuts: `beat` is counted so that every even number is a back-beat, so scenes that
+//            cut every 2 / 4 / 8 beats cut ON the snare
+//   hero word → spark envelope (release 0.35 s) → a subset of particles flare; u_words
 //   RMS    → speed of `travel` (attack 0.4 s, release 1.5 s)
 //   treble → twinkle
 // Musical events (package 2B, frame.music → applyMusic below): a build lifts the level slowly, a
@@ -40,6 +43,7 @@
 // "Only one big thing at a time": while another layer owns the big-move slot or trauma is high,
 // calm → 1 and every reaction is scaled by (1 − 0.75 · calm); motion slows a little.
 import { DEFAULT_TEXT_BOX } from './textBox';
+import { REST_STORY } from './story';
 import { songArc, type ArcStage, type SongArc } from '../../plan/arc';
 import { lchToSrgb, srgbToLch } from '../shared/color';
 import type { PaletteRoles } from '../shared/palette';
@@ -248,7 +252,13 @@ export class Envelopes {
     this.bass = follow(this.bass, clamp01(a?.bass ?? 0), 0.12, 0.7);
     this.rms = follow(this.rms, clamp01(a?.rms ?? 0), 0.4, 1.5);
     this.treble = follow(this.treble, clamp01(a?.treble ?? 0), 0.08, 0.4);
-    this.spark = a?.onset ? Math.max(this.spark, clamp01(0.4 + 0.6 * (a.onsetStrength ?? 0))) : follow(this.spark, 0, 1, 0.35);
+    // a hero word being sung (never an onset: what flares is what is said)
+    let hit = 0;
+    for (const l of frame.lines) {
+      const at = l.line.words[l.heroWordIndex]?.start ?? Infinity;
+      if (frame.time >= at && frame.time - at < 0.12) hit = 0.45 + 0.45 * l.plan.intensity;
+    }
+    this.spark = Math.max(hit, follow(this.spark, 0, 1, 0.35));
     // package 3: the payoff hit flares the particles once (kept through `calm`, see computeDrive)
     this.burst = Math.max(payoffImpact(frame.music?.payoff, frame.time, 0.3), follow(this.burst, 0, 1, 0.35));
     this.calm = follow(this.calm, calmTarget(frame), 0.08, 0.6);
@@ -278,15 +288,18 @@ export function computeDrive(
   d.level = clamp01(section.level * (1 - 0.18 * env.breath));
   d.warm = clamp01(section.warm);
   d.bass = clamp01(env.bass) * k;
-  d.pulse = (frame.beat.locked ? clamp01(frame.beat.pulse) * 0.5 : 0) * k;
+  d.pulse = clamp01(frame.parts?.kick ?? 0) * k;
+  d.snare = clamp01(frame.parts?.snare ?? 0) * k;
   d.spark = Math.max(clamp01(env.spark) * k, clamp01(env.burst));
   d.treble = clamp01(env.treble) * k;
   d.calm = clamp01(env.calm);
   d.text = clamp01(env.text);
-  d.beat = frame.beat.locked ? frame.beat.index + frame.beat.phase : 0;
+  // even numbers = back-beats: whatever cuts every 2, 4, 8 beats cuts on the snare
+  d.beat = frame.beat.locked ? frame.beat.index + frame.beat.phase + (frame.parts?.backbeat ?? 0) : 0;
   d.beatLocked = frame.beat.locked ? 1 : 0;
   d.textBox ??= [...DEFAULT_TEXT_BOX];
   d.textBoxSection ??= [...DEFAULT_TEXT_BOX];
   d.aspect ??= 16 / 9;
+  d.story ??= { ...REST_STORY };
   return d;
 }

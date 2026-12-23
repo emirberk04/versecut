@@ -139,12 +139,12 @@ describe('Director', () => {
 
   it('clears the screen in a breath (pause > 1 beat) and brings the next line afterwards', () => {
     const d = make();
-    // line 3 is a camera-led (track) line: it holds longer for its reveal (Stage 3b)
-    expect(plan.lines[3].cameraMode).toBe('track');
-    expect(lineHoldBeats(plan.lines[3], lyrics.lines[3])).toBe(REVEAL_HOLD_BEATS);
+    // package 22: a plain verse line, no reveal to hold for; a camera-led line holds longer (Stage 3b)
+    expect(plan.lines[3].cameraMode).toBe('static');
+    expect(lineHoldBeats({ ...plan.lines[3], cameraMode: 'track' }, lyrics.lines[3])).toBe(REVEAL_HOLD_BEATS);
     expect(lineHoldBeats(plan.lines[2], lyrics.lines[2])).toBe(HOLD_BEATS);
-    const tl = lineTimeline(lyrics.lines[3], lyrics.lines[6], 0.5, REVEAL_HOLD_BEATS);
-    expect(tl.exitStart).toBeCloseTo(tl.sungEnd + REVEAL_HOLD_BEATS * 0.5, 9);
+    const tl = lineTimeline(lyrics.lines[3], lyrics.lines[6], 0.5, HOLD_BEATS);
+    expect(tl.exitStart).toBeCloseTo(tl.sungEnd + HOLD_BEATS * 0.5, 9);
     expect(tl.breathAfter).toBe(true);
     let f = at(d, tl.sungEnd + 0.01);
     expect(f.lines).toHaveLength(1); // still holding

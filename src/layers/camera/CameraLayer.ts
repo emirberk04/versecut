@@ -30,6 +30,7 @@ import { wallNow } from '../../core/clock';
 import type { CameraCueState, DirectorFrame, DirectorLine } from '../../core/types';
 import { getMotionOverrides } from '../../debug/overrides';
 import { visualInfo } from '../../debug/visualInfo';
+import type { Shot } from '../../director/shots';
 import { lineCameraMode } from '../shared/cameraMode';
 import { getFocusRegistry, type FocusReader, type FocusRegistry } from '../shared/focus';
 import { Quaternion, Vector3 } from 'three';
@@ -59,7 +60,17 @@ const MAX_DIST_FACTOR = 5;
 export const GHOST_MAX_PULL = 1.25;
 
 /** what the idle framing is about (the line on screen, or a ghost) */
-interface IdleRef { lineIndex: number; mode: 'static' | 'track' | 'journey'; ghost?: boolean }
+interface IdleRef { lineIndex: number; mode: 'static' | 'track' | 'journey'; ghost?: boolean; shot?: Shot; cutInDone?: boolean; age?: number }
+/** shot sizes (src/director/shots.ts), × the rest distance; a close shot stops where the line fills the frame */
+const SHOT_WIDE = 1.3;
+const SHOT_CLOSE = 0.66;
+/** the biggest letters of a line keep at least this share of the screen height in a wide */
+const WIDE_MIN_CAP = 0.075;
+/** a held shot creeps in this much over SHOT_CREEP_SEC */
+const SHOT_CREEP = 0.05;
+const SHOT_CREEP_SEC = 6;
+/** in a line told in cuts, the cut lands this long before the word */
+const CUT_LEAD = 0.09;
 /** frames with a dt above this are treated like a seek (snap) */
 const MAX_STEP_SEC = 0.25;
 /** after a jump, keep snapping for at most this many frames until the focus target resolves */
@@ -394,7 +405,9 @@ export class CameraLayer implements Layer {
       const pr = getFocusMoveMeta(c.id)!.priority * 1e6 + c.start;
       if (pr > best) { best = pr; cue = c; }
     }
-    const hardSnap = frame.jumped || !this.hasState || !(frame.dt >= 0) || frame.dt > MAX_STEP_SEC;
+    const cutNow = this.cutTo(frame, cue, line);
+    if (cutNow === 'hold') cue = this.cutCue ?? cue;
+    const hardSnap = cutNow === 'cut' || frame.jumped || !this.hasState || !(frame.dt >= 0) || frame.dt > MAX_STEP_SEC;
     if (hardSnap) this.snapPending = SNAP_RETRY_FRAMES;
     const snap = hardSnap || this.snapPending > 0;
     const wall = this.wallClock();
@@ -406,9 +419,11 @@ export class CameraLayer implements Layer {
 
     const move = cue ? getFocusMove(cue.id) : undefined;
     const target = cue ? this.resolveTarget(cue, this.target) : null;
+    const told = !!cue && !!line?.shot?.cut && lineCameraMode(line) === 'track' && cue.focus?.lineIndex === line.lineIndex;
+    if (told && target && cue!.id !== 'reveal') target.dist *= 1 - SHOT_CREEP * Math.max(0, Math.min(1, (frame.time - cue!.start) / 2));
     let info = '';
 
-    if (cue && move && target && move.type === 'timed') {
+    if (cue && move && target && move.type === 'timed' && !(told && cue.id === 'reveal')) {
       const f = cue.focus!;
       const key = `${cue.id}|${cue.start.toFixed(3)}|${f.mode}|${f.lineIndex}|${f.wordIndex}|${f.toWordIndex ?? -1}|${f.letterIndex ?? -1}`;
       if (snap || !this.active || this.active.key !== key) {
@@ -432,13 +447,13 @@ export class CameraLayer implements Layer {
       let goal = target;
       if (cue && move && goal && move.type === 'spring') {
         params = (move as SpringFocusMove).spring(cue, frame.mood?.energy ?? 0.5);
-        info = `${cue.id} → ${this.describeFocus(cue)}`;
-      } else {
+        info = `${cue.id} → ${this.describeFocus(cue)}${told ? ' (cuts)' : ''}`;
+      } else if (!(told && goal)) {
         goal = this.idleTarget(this.idleRef(line), this.target);
         info = goal.dist !== this.baseDist || goal.cx !== 0 || goal.cy !== 0 ? 'line framing' : '';
       }
-      const tv = rigToVec(goal);
-      if (snap) {
+      const tv = rigToVec(goal!);
+      if (snap || (told && dt > 0 && cutNow === 'none')) {
         for (let i = 0; i < RIG_CHANNELS; i++) this.x[i] = tv[i];
         this.v.fill(0);
       } else {
@@ -575,7 +590,13 @@ export class CameraLayer implements Layer {
    * is scattered in depth and would pull the camera far out during the breath.
    */
   private idleRef(line: DirectorLine | null): IdleRef | null {
-    if (line) return { lineIndex: line.lineIndex, mode: lineCameraMode(line) };
+    if (line) {
+      const h = line.words[line.heroWordIndex];
+      return {
+        lineIndex: line.lineIndex, mode: lineCameraMode(line), shot: line.transition ? undefined : line.shot,
+        cutInDone: !!h?.visible, age: this.now - (line.words[0]?.appearTime ?? this.now),
+      };
+    }
     const g = this.focus?.all().find((l) => l.ghost);
     if (!g?.ghost || g.ghost.mode === 'journey') return null;
     return { lineIndex: g.lineIndex, mode: g.ghost.mode, ghost: true };
@@ -601,6 +622,7 @@ export class CameraLayer implements Layer {
       // fit the rest frame: then pull back just enough, so nothing is cropped at the edges
       const r = this.lineRig(line.lineIndex, out);
       if (r && r.dist > this.baseDist * 1.001) return r;
+      if (r && line.shot) return this.shotRig(line, r);
       return copyRig(restRig(this.baseDist), out);
     }
     if (line && line.mode !== 'static' && getMotionOverrides().cammode !== 'static') {
@@ -612,6 +634,69 @@ export class CameraLayer implements Layer {
       }
     }
     return copyRig(restRig(this.baseDist), out);
+  }
+
+  private now = 0;
+  private cutKey = '';
+  private cutCue: CameraCueState | null = null;
+
+  /**
+   * Hard cuts (src/director/shots.ts). 'cut': the picture jumps to the new framing this frame;
+   * 'hold': a line told in cuts keeps its framing until just before the next word.
+   */
+  private cutTo(frame: DirectorFrame, cue: CameraCueState | null, line: DirectorLine | null): 'cut' | 'hold' | 'none' {
+    this.now = frame.time;
+    const shot = line?.shot;
+    const f = cue?.focus;
+    const track = !!line && lineCameraMode(line) === 'track';
+    // a move that starts early for a line not on screen yet waits for the cut as well
+    const own = !!f && !!line && f.lineIndex === line.lineIndex;
+    let key = line ? `${line.lineIndex}` : this.cutKey;
+    if (line && shot?.cutIn && !track && line.words[line.heroWordIndex]?.visible) key += '+hero';
+    if (line && track && own && shot?.cut) {
+      const next = `${line.lineIndex}:${f!.mode}:${f!.mode === 'line' ? '' : f!.wordIndex}`;
+      const start = f!.mode === 'word' ? line.line.words[f!.wordIndex]?.start ?? 0 : -Infinity;
+      if (next !== this.cutKey && this.cutKey.startsWith(`${line.lineIndex}:`) && frame.time < start - CUT_LEAD && !frame.jumped) return 'hold';
+      key = next;
+      this.cutCue = cue;
+    }
+    if (key === this.cutKey) { if (this.cutCue && track) this.cutCue = cue; return 'none'; }
+    const wasLine = this.cutKey.split(/[:+]/)[0];
+    this.cutKey = key;
+    const cut = !!shot && !line!.transition && (shot.cut || (shot.cutIn && key.endsWith('+hero') && wasLine === `${line!.lineIndex}`));
+    return cut ? 'cut' : 'none';
+  }
+
+  /** the framing of a static line's shot; `r` = the line framed as tightly as it fits */
+  private shotRig(line: IdleRef, r: Rig): Rig {
+    const shot = line.shot!;
+    const size = shot.cutIn ? (line.cutInDone ? 'close' : 'wide') : shot.size;
+    const base = this.baseDist;
+    const fit = r.dist / base;
+    const creep = 1 - SHOT_CREEP * Math.max(0, Math.min(1, (line.age ?? 0) / SHOT_CREEP_SEC));
+    const aspect = this.lens.aspect;
+    if (size === 'close') {
+      const d = Math.max(SHOT_CLOSE, fit * 1.04);
+      if (d < 0.97) {
+        // set off the middle with the room that is left
+        r.cx -= shot.side * Math.max(0, d - fit) * STAGE_HEIGHT * aspect * 0.3;
+        r.dist = base * Math.max(fit * 1.01, d * creep);
+        return r;
+      }
+    }
+    if (size === 'wide') {
+      const lf = this.focus?.line(line.lineIndex);
+      const cap = Math.max(0, ...(lf?.words ?? []).map((w) => w.capHeight ?? 0)) / STAGE_HEIGHT;
+      const d = Math.min(SHOT_WIDE, Math.max(1, cap / WIDE_MIN_CAP));
+      const { cx, cy } = r;
+      copyRig(restRig(base * d * creep), r);
+      if (d > 1.05) {
+        const room = Math.max(0, d - fit) * STAGE_HEIGHT * aspect * 0.28;
+        r.cx = cx - shot.side * room; r.cy = cy * 0.5;
+      }
+      return r;
+    }
+    return copyRig(restRig(base * Math.max(Math.min(1, fit * 1.01), creep)), r);
   }
 
   private describeFocus(cue: CameraCueState): string {

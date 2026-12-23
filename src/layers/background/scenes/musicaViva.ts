@@ -10,6 +10,9 @@
 // The lyric's box never punches a hole in the poster: an arc is made of 32nds of a turn, and the
 // pieces the lyric touches step back to a whisper above the ground, cut along the radii.
 // Pure function of the beat clock (song time without a grid): seek-safe, nothing accumulates.
+// Story (package 22): a score being written. Two rings in the first verse, all six at the song's height; each
+// arc grows to its length. A hero word is played: the pieces of the arcs light up in colour as its
+// wave crosses them.
 import type { SceneDef } from './types';
 
 /** grid cells per screen height */
@@ -37,7 +40,7 @@ vec3 sceneColor(vec2 p) {
   float r = length(d);
   float ang = atan(d.y, d.x) / 6.2831853 + 0.5;      // 0..1
   float aw = max(fwidth(d.x) / max(r * 6.2831853, 1e-3), 1e-6);
-  float white = max(top, 0.8);                        // the poster's white, clear of the words
+  float white = topAt(p, 0.8);                        // the poster's white, as light as the words allow
   float recess = gL + 0.055;                          // a piece under the words steps back to this
   vec3 lab = ground;
   // rings: widths in a geometric progression (each √2 wider), half a grid unit between them
@@ -52,24 +55,22 @@ vec3 sceneColor(vec2 p) {
       vec2 h = hash22(vec2(fi * 3.7 + 1.0, st) + u_b.xy * 23.0);
       // angles in 32nds of a turn (11.25°, the poster's own step); the wide rings are cut shorter
       float a0 = floor(h.x * 32.0) / 32.0;
-      float len = (7.0 + floor(h.y * (15.0 - 1.6 * fi))) / 32.0;
+      float full = 7.0 + floor(h.y * (15.0 - 1.6 * fi));
+      float grow = i < 2 ? 1.0 : smoothstep(0.1 * (fi - 1.0), 0.1 * (fi - 1.0) + 0.16, TIDE + 0.2 * AGE);
+      float len = floor(full * grow * (1.0 - 0.6 * TURN)) / 32.0;
       float da = fract(ang - a0);
       float band = aastep(r0, r) * (1.0 - aastep(r1, r));
       float inArc = min(smoothstep(-aw, aw, da), 1.0 - smoothstep(len - aw, len + aw, da));
-      // each 32nd of the arc is one piece: the pieces the lyric touches step back as a whole,
-      // cut along the radii — never a box cut out of the composition
+      // each 32nd of the arc is one piece
       float ja = (floor(ang * 32.0) + 0.5) / 32.0;
-      float near = 1.0;
-      for (int m = 0; m < 6; m++) {
-        float ra = mix(r0, r1, mod(float(m), 2.0));
-        float aa = (ja + (floor(float(m) * 0.5) - 1.0) * 0.5 / 32.0 - 0.5) * 6.2831853;
-        near = min(near, textBoxSdf(c + ra * vec2(cos(aa), sin(aa)), 0.02));
-      }
-      near = min(near, textBoxSdf(c + 0.5 * (r0 + r1) * vec2(cos((ja - 0.5) * 6.2831853), sin((ja - 0.5) * 6.2831853)), 0.02));
-      float clear = mix(1.0, smoothstep(0.0, 0.05, near), u_text);
+      // the same tone everywhere: nothing steps back behind the words (package 13)
+      float clear = 1.0;
+      vec2 pc = c + 0.5 * (r0 + r1) * vec2(cos((ja - 0.5) * 6.2831853), sin((ja - 0.5) * 6.2831853));
+      float played = step(0.3, wordRings(pc, 0.7, 0.1) + 0.45 * wordGlow(pc, 0.1));
       // the ring that moved in this bar is the coloured one
       float now = step(abs(fi - mod(bar, float(${VIVA_RINGS}))), 0.5);
-      vec3 ink = mix(vec3(white, inkA.yz), vec3(max(inkB.x, min(u_accentLab.x, 0.68)), inkB.yz * 1.1), now);
+      now = max(now, played);
+      vec3 ink = mix(vec3(white, inkA.yz), vec3(max(inkB.x, min(u_accentLab.x, topAt(p, 0.68))), inkB.yz * 1.1), now);
       ink.x = mix(recess, ink.x, clear);
       ink.yz *= mix(0.6, 1.0, clear);
       vec3 pInk = mix(mix(ground, inkA, 0.12), mix(inkA, inkB, now), clear);

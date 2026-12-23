@@ -11,9 +11,9 @@ import { TITLE_CARDS, getTitleCard, type CardVariant } from './card';
 
 /** title cap height × the card's, and its floor (× viewport height) */
 const TITLE_GAIN = 1.55;
-const TITLE_MIN = 0.085;
+const TITLE_MIN = 0.13;
 const SMALL_GAIN = 1.25;
-const SMALL_MIN = 0.026;
+const SMALL_MIN = 0.036;
 const MAX_W = 0.8;
 
 export function dropLayout(v: CardVariant): Layout {

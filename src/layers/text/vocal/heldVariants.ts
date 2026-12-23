@@ -14,15 +14,41 @@
 //             hold, plus the sung fill. (long sustained notes)
 //   push      the whole word slowly comes forward (uniform scale + depth) while lit; the line's
 //             held last word "lands" on the listener. (long final words)
+//   arc       the word bends into a shallow arch, letters leaning along it, and lies flat again.
+//   climb     the letters go up one after another and stay there; the end drops them together.
+//   drift     weightless: every letter floats off on its own slow path and comes home.
+//   pour      the word stands as an outline; the note fills it with ink. (known before it is sung)
+// and, for SHORT holds (one gesture, no build-up — there is no time for one):
+//   snap      the letters spring apart on the attack and draw together again.
+//   hop       the held vowel jumps once and lands.
+//   lean      the letters lean into the note one after another, then stand up.
+//   gleam     nothing moves but light: a bright edge crosses the word.
+//
+// SHORT and LONG are separate pools (HELD_SHORT_SEC): what needs seconds to unfold looked cut
+// off on a 0.7 s hold, and a quick gesture leaves a 3 s note empty (user, 22 Dec 2026).
+// `swell` lives in both: it has one shape at any length.
 //
 // Choice (deterministic per word, `seed`): a lyric that is written stretched ("sooo",
 // "helllo") always multiplies. Otherwise every variant that fits the hold gets a weight from
-// the song's energy and the word's place / length, the previous held word's variant is
-// penalised (repetition rule, CLAUDE.md §4), and the seed picks among the weighted ones.
+// the song's energy, its style kit and the word's place / length; the last few held words'
+// variants are penalised (repetition rule, CLAUDE.md §4), and the seed picks.
+import { familyAffinity, type StyleFamily, type StyleKit } from '../../../plan/styleKit';
 import { rng } from '../../../plan/seed';
 
-export type HeldVariant = 'track' | 'multiply' | 'swell' | 'wave' | 'push';
-export const HELD_VARIANTS: readonly HeldVariant[] = ['track', 'multiply', 'swell', 'wave', 'push'];
+export type HeldVariant = 'track' | 'multiply' | 'swell' | 'wave' | 'push' | 'arc' | 'climb' | 'drift' | 'pour' | 'snap' | 'hop' | 'lean' | 'gleam';
+export const HELD_SHORT: readonly HeldVariant[] = ['swell', 'snap', 'hop', 'lean', 'gleam'];
+export const HELD_LONG: readonly HeldVariant[] = ['track', 'multiply', 'swell', 'wave', 'push', 'arc', 'climb', 'drift', 'pour'];
+export const HELD_VARIANTS: readonly HeldVariant[] = [...new Set([...HELD_LONG, ...HELD_SHORT])];
+/** a hold shorter than this is short, seconds */
+export const HELD_SHORT_SEC = 1.15;
+export const isShortHold = (durSec: number) => durSec < HELD_SHORT_SEC;
+
+const FAMILIES: Partial<Record<HeldVariant, readonly StyleFamily[]>> = {
+  track: ['cinematic', 'editorial', 'dreamy'], multiply: ['kinetic', 'raw'], swell: ['kinetic', 'raw'], wave: ['dreamy', 'neon'],
+  push: ['cinematic', 'raw'], arc: ['dreamy', 'editorial'], climb: ['kinetic', 'editorial'], drift: ['dreamy', 'cinematic'],
+  pour: ['editorial', 'neon', 'cinematic'],
+  snap: ['kinetic', 'raw', 'neon'], hop: ['kinetic'], lean: ['editorial', 'raw', 'dreamy'], gleam: ['cinematic', 'neon', 'dreamy'],
+};
 
 const LETTER = /\p{L}/u;
 
@@ -70,9 +96,15 @@ export interface HeldPickInput {
   isLastWord: boolean;
   /** deterministic per word */
   seed: number;
-  /** variant of the previous held word, if any */
-  prev?: HeldVariant | null;
+  /** variants of the last held words, newest first */
+  prev?: readonly HeldVariant[] | HeldVariant | null;
+  /** the hold was known before the word began (only then may the word start unlit); default true */
+  early?: boolean;
+  kit?: StyleKit | null;
 }
+
+/** a variant used 1, 2, 3 held words ago keeps this much of its weight */
+const REPEAT = [0.08, 0.3, 0.6];
 
 export function pickHeldVariant(inp: HeldPickInput): HeldVariant {
   const letters = [...inp.text].filter((c) => LETTER.test(c)).length;
@@ -80,23 +112,40 @@ export function pickHeldVariant(inp: HeldPickInput): HeldVariant {
   const e = Math.max(0, Math.min(1, inp.energy));
   const s = inp.strength;
   const d = inp.durSec;
+  const short = isShortHold(d);
+  const early = inp.early ?? true;
   const hasDouble = /(\p{L})\1/iu.test(inp.text);
-  const w: Record<HeldVariant, number> = {
-    // calm songs, weak / unconfirmed holds: the quietest treatment
-    track: 0.6 + 1.2 * (1 - e) + (s < 0.4 ? 1.5 : 0),
-    multiply: s >= 0.4 && d >= 0.7 && letters >= 2 ? (hasDouble ? 2.2 : 0.9) + 0.6 * e : 0,
-    swell: s >= 0.4 && d <= 2.2 && letters <= 7 ? 0.5 + 1.6 * e : 0,
-    wave: s >= 0.45 && d >= 1.4 ? 0.7 + 0.8 * (1 - Math.abs(e - 0.5) * 2) + (d >= 2.5 ? 0.6 : 0) : 0,
-    push: s >= 0.4 && inp.isLastWord && d >= 1.2 ? 1.1 + 0.4 * e : 0,
+  // weak / unconfirmed holds: the quietest treatment of their length
+  if (s < 0.4) return short ? 'gleam' : 'track';
+  const w: Partial<Record<HeldVariant, number>> = short ? {
+    swell: letters <= 7 ? 0.5 + 0.9 * e : 0,
+    snap: letters >= 2 ? 0.5 + 0.9 * e : 0,
+    hop: letters >= 2 && letters <= 8 ? 0.2 + 1.1 * e : 0,
+    lean: letters >= 3 ? 0.9 : 0,
+    gleam: 0.4 + 0.9 * (1 - e),
+  } : {
+    track: 0.4 + 0.9 * (1 - e),
+    multiply: letters >= 2 ? (hasDouble ? 1.8 : 0.7) + 0.5 * e : 0,
+    swell: d <= 2.2 && letters <= 7 ? 0.3 + 1.1 * e : 0,
+    wave: d >= 1.4 && letters >= 3 ? 0.9 + (d >= 2.5 ? 0.4 : 0) : 0,
+    push: inp.isLastWord ? 0.9 + 0.3 * e : 0,
+    arc: letters >= 4 ? 1 : 0,
+    climb: letters >= 3 && letters <= 9 ? 0.6 + 0.6 * e : 0,
+    drift: d >= 1.5 && letters >= 3 ? 0.4 + 1.1 * (1 - e) : 0,
+    pour: early ? 0.9 : 0,
   };
-  if (inp.prev && w[inp.prev] > 0) w[inp.prev] *= 0.25;
-  const total = HELD_VARIANTS.reduce((a, v) => a + w[v], 0);
-  let r = rng(inp.seed)() * total;
-  for (const v of HELD_VARIANTS) {
-    r -= w[v];
-    if (r < 0 && w[v] > 0) return v;
+  const pool = short ? HELD_SHORT : HELD_LONG;
+  const recent = typeof inp.prev === 'string' ? [inp.prev] : inp.prev ?? [];
+  const weight = pool.map((v) => {
+    const ago = recent.indexOf(v);
+    return (w[v] ?? 0) * familyAffinity(inp.kit, FAMILIES[v]) * (ago >= 0 && ago < REPEAT.length ? REPEAT[ago] : 1);
+  });
+  let r = rng(inp.seed)() * weight.reduce((x, y) => x + y, 0);
+  for (let i = 0; i < pool.length; i++) {
+    r -= weight[i];
+    if (r < 0 && weight[i] > 0) return pool[i];
   }
-  return 'track';
+  return short ? 'gleam' : 'track';
 }
 
 /** widest the variant makes a word of `letters` letters (× rest width), for the camera's focus box */
@@ -106,7 +155,10 @@ export function heldVariantMaxWidth(v: HeldVariant, strength: number, letters: n
     case 'multiply': return 1 + (0.92 * multiplyCount(durSec, strength)) / n + 0.02;
     case 'swell': return 1 + (0.45 * strength) / n + 0.03;
     case 'push': return 1.2;
-    case 'wave': return 1.03;
+    case 'wave': case 'hop': case 'lean': case 'gleam': case 'climb': case 'pour': return 1.03;
+    case 'arc': return 1.05;
+    case 'drift': return 1 + 0.2 / n + 0.03;
+    case 'snap': return 1 + (0.04 + 0.08 * strength) / 0.55 + 0.02;
     default: return 1 + (0.05 + 0.11 * strength) / 0.55 + 0.02;
   }
 }
@@ -120,9 +172,14 @@ export function heldVariantMaxWidth(v: HeldVariant, strength: number, letters: n
 export function heldReserveWidth(text: string, strength: number, durSec: number): number {
   const letters = [...text].filter((c) => LETTER.test(c)).length;
   const s = strength, d = durSec;
+  const run = writtenRunEnd(text) >= 0 && d >= 0.4;
+  if (isShortHold(d)) {
+    if (run) return heldVariantMaxWidth('multiply', s, letters, d);
+    if (s < 0.4) return heldVariantMaxWidth('gleam', s, letters, d);
+    return Math.max(heldVariantMaxWidth('snap', s, letters, d), letters <= 7 ? heldVariantMaxWidth('swell', s, letters, d) : 1);
+  }
   let r = heldVariantMaxWidth('track', s, letters, d);
-  const multiply = (writtenRunEnd(text) >= 0 && d >= 0.4) || (s >= 0.4 && d >= 0.7 && letters >= 2);
-  if (multiply) r = Math.max(r, heldVariantMaxWidth('multiply', s, letters, d));
+  if (run || (s >= 0.4 && letters >= 2)) r = Math.max(r, heldVariantMaxWidth('multiply', s, letters, d));
   if (s >= 0.4 && d <= 2.2 && letters <= 7) r = Math.max(r, heldVariantMaxWidth('swell', s, letters, d));
   return r;
 }

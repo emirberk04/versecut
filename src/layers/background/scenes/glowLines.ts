@@ -6,6 +6,9 @@
 // ticks, half sun on a horizon) chosen per state; a state lasts 4 bars in the chorus, 8
 // elsewhere (song time without a grid) and the cut between states is hard (new layout, push-in
 // restarts). The lines keep out of the lyric's box; their halation is held back behind it.
+// Story (package 22): tubes being switched on. One line in the first verse, its partner and the wide light
+// come with the chorus; at the end they go out to a last ember. A hero word is a surge in the
+// mains: the lines flare. The bass is the brightness; arrangements are cut on the snare.
 import type { SceneDef } from './types';
 
 const fragment = /* glsl */ `
@@ -73,7 +76,10 @@ vec3 sceneColor(vec2 p) {
   float f1 = 1.0 - u_b.z * step(0.9, hash12(vec2(fl, 1.0) + u_b.xy));
   float f2 = 1.0 - u_b.z * step(0.9, hash12(vec2(fl, 2.0) + u_b.yx));
   float hold = textHold();
-  float breath = 1.0 + 0.35 * u_a.y;
+  float surge = wordHit();
+  float breath = 1.0 + 0.35 * u_a.y + 0.9 * surge;
+  f1 *= (0.62 + 0.38 * smoothstep(0.0, 0.5, TIDE)) * (1.0 - 0.6 * TURN) * (1.0 + 0.2 * surge);
+  f2 *= smoothstep(0.08, 0.4, TIDE) * (1.0 - TURN);
   float wd = u_b.w;
   float hw = u_a.z;
   // emission: a crisp core + a tight halo + a wide halation (held back behind the lyric)
@@ -86,6 +92,8 @@ vec3 sceneColor(vec2 p) {
   float kout = textKeepOut(p, 0.04, 0.08);
   col += c1 * (core1 * 0.9 + halo1 * keep) * f1 * kout;
   col += c2 * (core2 * 0.7 + halo2 * keep) * f2 * kout;
+  // the word being sung lights the smoke in the room
+  col += c1 * (0.05 * wordGlow(p, 0.3) + 0.09 * wordWake(p, 0.5, 0.8));
   // faint scan lines in the black (CRT memory), pinned to the picture
   col *= 0.96 + 0.04 * smoothstep(-1.0, 1.0, sin(q.y * 900.0)) * (1.0 - smoothstep(0.3, 0.6, fwidth(q.y * 900.0)));
   return col;
@@ -93,18 +101,18 @@ vec3 sceneColor(vec2 p) {
 `;
 
 export const glowLinesScene: SceneDef = {
-  meta: { id: 'glow-lines', label: 'Işık çizgileri', mood: 'synthwave, 80ler, retro, nostaljik, gerilim, gece sürüşü', resolution: 0.6, rtMax: 2048, fog: 0.5, upright: true, families: ['neon'], cut: { key: (p) => Math.floor(p.a[0]), delta: 0.12 } },
+  meta: { id: 'glow-lines', label: 'Işık çizgileri', mood: 'synthwave, 80ler, retro, nostaljik, gerilim, gece sürüşü', resolution: 0.6, rtMax: 2048, fog: 0.5, upright: true, families: ['neon'],
+    light: (d) => [0, -0.28, 0.45 + 0.5 * d.story.tide], cut: { key: (p) => Math.floor(p.a[0]), delta: 0.12 } },
   fragment,
   params(d, v) {
     const locked = d.beatLocked > 0.5;
     const chorus = d.level > 0.75;
     const per = locked ? (chorus ? 16 : 32) : chorus ? 8 : 16;
     const clock = (locked ? d.beat : d.time) / per;
-    // downbeat breath: once per bar, decays within the bar's first beat
-    const bar = locked ? d.beat / 4 : 0;
-    const breath = locked ? Math.exp(-(bar - Math.floor(bar)) * 10) * (1 - 0.6 * d.calm) : 0;
+    // the bass breathes the light (one job per instrument, package 22)
+    const breath = d.bass * (1 - 0.6 * d.calm);
     return {
-      a: [clock, breath, 0.06 + 0.03 * d.level + 0.02 * d.bass, 0.12],
+      a: [clock, breath, 0.055 + 0.04 * d.story.tide + 0.02 * d.bass, 0.12],
       b: [v.r[0], v.r[1], 0.12, 0.0022],
     };
   },

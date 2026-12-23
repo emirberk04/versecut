@@ -146,13 +146,17 @@ export class InputTape {
     let onset = f.audio.onset;
     let strength = f.audio.onsetStrength;
     let hit = !!f.audio.timbre?.hit;
+    let rise = f.audio.timbre?.rise ?? 0;
+    let riseLow = f.audio.timbre?.riseLow ?? 0;
     for (let k = i - 1; k >= seg.from && this.frames[k].songTime > prev; k--) {
       const a = this.frames[k].audio;
       if (!a) continue;
       if (a.onset) { onset = true; strength = Math.max(strength, a.onsetStrength); }
       if (a.timbre?.hit) hit = true;
+      if (a.timbre) { rise = Math.max(rise, a.timbre.rise); riseLow = Math.max(riseLow, a.timbre.riseLow); }
     }
-    if (onset === f.audio.onset && strength === f.audio.onsetStrength && hit === !!f.audio.timbre?.hit) return f;
-    return { ...f, audio: { ...f.audio, onset, onsetStrength: strength, timbre: f.audio.timbre ? { ...f.audio.timbre, hit } : f.audio.timbre } };
+    if (onset === f.audio.onset && strength === f.audio.onsetStrength && hit === !!f.audio.timbre?.hit
+      && rise === (f.audio.timbre?.rise ?? 0) && riseLow === (f.audio.timbre?.riseLow ?? 0)) return f;
+    return { ...f, audio: { ...f.audio, onset, onsetStrength: strength, timbre: f.audio.timbre ? { ...f.audio.timbre, hit, rise, riseLow } : f.audio.timbre } };
   }
 }

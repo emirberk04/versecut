@@ -28,6 +28,8 @@ export interface LayoutWord {
    * font size (measured; an accent script's stems and tails are not the primary's). See overshoot() in ./gap.ts.
    */
   ink?: [number, number];
+  /** the ink's [left, right] from the word's origin, em at the layout font size (a script's swash starts left of 0); see ./separate.ts */
+  inkX?: [number, number];
 }
 
 /** Font metrics at font size 1 (em fractions). */

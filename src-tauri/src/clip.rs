@@ -183,6 +183,25 @@ pub fn recorder_push(stereo: &[f32], end_epoch_ms: f64) {
   RECORDER.lock().unwrap().push(stereo, end_epoch_ms);
 }
 
+/// align.rs: a stretch of what was just heard.
+pub fn recorder_extract(start_epoch_ms: f64, secs: f64) -> Result<Extract, String> {
+  RECORDER.lock().unwrap().extract(start_epoch_ms, secs)
+}
+
+/// align.rs by-hand test: a filled recorder.
+#[cfg(test)]
+pub fn test_recorder(stereo: &[f32], rate: f64, t0_ms: f64, f: impl FnOnce(&dyn Fn(f64, f64) -> Result<Extract, String>)) {
+  let mut r = Recorder::default();
+  r.set_on(true);
+  r.restart(rate);
+  let mut n = 0;
+  for block in stereo.chunks(960) {
+    n += block.len() / 2;
+    r.push(block, t0_ms + n as f64 / rate * 1000.0);
+  }
+  f(&|at, secs| r.extract(at, secs));
+}
+
 // ---- audio shaping (pure) ----------------------------------------------------------------------
 
 /// Linear fade in / out over interleaved stereo.

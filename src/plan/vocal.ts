@@ -37,6 +37,7 @@
 //   shout    short word (≤ 1.5 b) ending in "!" (natural ≤ 2), or written in capitals (plain
 //            word of ≥ 3 letters, natural ≤ 3, no known acronym) in a line of ≥ 3 words that is
 //            not mostly capitals.            strength 0.6, "!!" 0.75, capitals + "!" 0.9
+import { isTurkish } from '../core/text/language';
 import { countSyllables } from '../core/timing/syllables';
 import type { LyricLine, LyricWord, LyricsResult, VocalInfo } from '../core/types';
 
@@ -121,19 +122,25 @@ function writtenRun(text: string): [number, number] | null {
 export function stretchVowel(text: string): [number, number] | undefined {
   const { core, offset } = coreOf(text);
   const groups: [number, number][] = [];
-  const re = /[aeiouy]+/gi;
+  const re = /[aeiouyıöüâîûàáäåãæèéêëìíïòóôõøœùúİ]+/gi;
+  const turkish = isTurkish(core);
   for (let m = re.exec(core); m; m = re.exec(core)) {
     // a y in front of a vowel is a consonant ("you", "yeah", "beyond")
+    // (in Turkish always: "ayı" → a, ı)
+    if (turkish) {
+      for (let i = 0; i < m[0].length; i++) if (!/y/i.test(m[0][i])) groups.push([m.index + i, m.index + i + 1]);
+      continue;
+    }
     const lead = /^y./i.test(m[0]) ? 1 : 0;
     groups.push([m.index + lead, m.index + m[0].length]);
   }
   if (groups.length === 0) return undefined;
   let g = groups[groups.length - 1];
-  const silentE = g[1] === core.length && g[1] - g[0] === 1 && /e/i.test(core[g[0]]) && groups.length > 1
+  const silentE = !turkish && g[1] === core.length && g[1] - g[0] === 1 && /e/i.test(core[g[0]]) && groups.length > 1
     && !/[^aeiouy]le$/i.test(core);
   if (silentE) g = groups[groups.length - 2];
   // "-ed" endings: loved → o
-  else if (/[^aeiouytd]ed$/i.test(core) && groups.length > 1 && g[0] === core.length - 2) g = groups[groups.length - 2];
+  else if (!turkish && /[^aeiouytd]ed$/i.test(core) && groups.length > 1 && g[0] === core.length - 2) g = groups[groups.length - 2];
   return [offset + g[0], offset + g[1]];
 }
 

@@ -27,6 +27,7 @@ import {
 import { BaseInstance } from '../layers/background/gpu/BaseField';
 import { ParticleField } from '../layers/background/gpu/ParticleField';
 import { SCENES, SCENE_IDS, type ParticleMode } from '../layers/background/scenes';
+import { SculptureMesh } from '../layers/sculpture/mesh';
 import { CoverPiece } from '../layers/cover/pieceMesh';
 import { EmojiParticles, Highlighter, ScreenSprite, StrokeMesh, SymbolField, WorldSprite } from '../layers/decor/meshes';
 
@@ -151,8 +152,10 @@ export async function warmPrograms(renderer: WebGLRenderer, camera: Camera, scen
         return { object: p.mesh, dispose: () => p.dispose() };
       }),
       () => {
+        const object = new SculptureMesh({ position: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), normal: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]), extra: new Float32Array(6), index: new Uint32Array([0, 1, 2]) });
+        object.mesh.visible = true;
         const piece = new CoverPiece(map);
-        return [{ object: piece.mesh, dispose: () => piece.dispose() }];
+        return [{ object: piece.mesh, dispose: () => piece.dispose() }, { object: object.mesh, dispose: () => object.dispose() }];
       },
     ];
     for (const make of batches) {

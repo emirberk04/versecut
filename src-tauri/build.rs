@@ -23,6 +23,8 @@ fn main() {
   println!("cargo:rerun-if-changed=native/desktop.m");
   // Clip export: AVFoundation .mp4 writer (native/clip_writer.m → clip.rs).
   println!("cargo:rerun-if-changed=native/clip_writer.m");
+  // Word aligner: runs the lyrics model with Core ML (native/aligner.m → align.rs).
+  println!("cargo:rerun-if-changed=native/aligner.m");
   if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
     cc::Build::new()
       .file("native/audio_tap.m")
@@ -36,6 +38,11 @@ fn main() {
       .file("native/clip_writer.m")
       .flag("-fobjc-arc")
       .compile("sg_clip_writer");
+    cc::Build::new()
+      .file("native/aligner.m")
+      .flag("-fobjc-arc")
+      .compile("sg_aligner");
+    println!("cargo:rustc-link-lib=framework=CoreML");
     println!("cargo:rustc-link-lib=framework=AVFoundation");
     println!("cargo:rustc-link-lib=framework=CoreMedia");
     println!("cargo:rustc-link-lib=framework=CoreAudio");

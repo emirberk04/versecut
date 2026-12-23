@@ -8,10 +8,11 @@
 // How: no simulation state (seek-safe, nothing to pre-roll). Every pixel is traced BACK through
 // a divergence-free current (the curl of a slowly changing stream function) for INK_STEPS steps
 // and takes the dye that was there — the folding of that map is what draws the filaments.
-// Around the lyric the stream function goes to zero, so the lyric's box is a streamline: the ink
-// flows AROUND the words and none is carried through them.
 // Reaction: bass feeds dye in (more of the field is inked), the section level thickens it and
 // speeds the current a little; nothing happens on the beat.
+// Story (package 22): ink let into water. A single thread in the first verse, the whole tank in the chorus,
+// clear water in the bridge; at the end it settles. The voice itself lets the ink in: every hero
+// word releases a cloud that the current draws out into threads.
 import type { SceneDef } from './types';
 
 export const INK_STEPS = 7;
@@ -19,11 +20,11 @@ export const INK_STEPS = 7;
 const fragment = /* glsl */ `
 // u_a: x flow time, y flow scale, z advection step, w dye amount (bass / level)
 // u_b: x/y seeds, z grain amount, w second-ink share
-// stream function: two octaves of gradient noise, drifting; zero on and inside the lyric's box
+// stream function: two octaves of gradient noise, drifting
 float inkPsi(vec2 q, float t) {
   float s = gnoise(q * u_a.y + vec2(0.0, t * 0.21) + u_b.xy * 17.0)
           + 0.5 * gnoise(q * u_a.y * 2.13 + vec2(t * 0.17, -t * 0.11) + u_b.yx * 9.0);
-  return s * smoothstep(0.0, 0.22, textBoxSdf(q, 0.02));
+  return s;
 }
 vec2 inkVel(vec2 q, float t) {
   const float e = 0.012;
@@ -48,6 +49,8 @@ vec3 sceneColor(vec2 p) {
   }
   float thr = 0.34 - 0.3 * u_a.w;
   float n1 = inkSource(q, u_b.xy * 31.0);
+  thr += 0.06 * TURN;
+  n1 += 1.15 * wordWake(q, 0.15, 1.7) + 0.3 * wordGlow(q, 0.1);
   float d1 = smoothstep(thr, thr + 0.5, n1);
   float n2 = inkSource(qSoft * 0.8 + 3.7, u_b.yx * 23.0);
   float d2 = smoothstep(thr + 0.12, thr + 0.75, n2);
@@ -88,7 +91,7 @@ export const inkWaterScene: SceneDef = {
   fragment,
   params(d, v) {
     return {
-      a: [d.travel * 0.11 * v.speed, 1.15 * v.warp, 0.055 + 0.012 * d.level, Math.min(1, 0.25 + 0.5 * d.level + 0.35 * d.bass)],
+      a: [d.travel * 0.11 * v.speed, 1.15 * v.warp, 0.055 + 0.012 * d.level, Math.min(1, 0.05 + 0.85 * d.story.tide + 0.25 * d.bass)],
       b: [v.r[0], v.r[1], 0.5 + 0.5 * d.treble, 0.5 + 0.5 * v.r[2]],
     };
   },

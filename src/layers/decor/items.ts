@@ -163,6 +163,12 @@ export function planeRectCorners(w: FocusBox, r: Rect): Vec3[] {
 }
 
 /** Line ink of drawings: light and readable on the background. */
+/** the three inks an emoji is printed in: the ground's own shade, the song's accent, its light */
+export function emojiInks(r: PaletteRoles): { dark: RGB; mid: RGB; light: RGB } {
+  const ink = drawInk(r);
+  return { dark: toLinear(mixSrgb(r.deep, r.mid, 0.35)), mid: toLinear(mixSrgb(r.accent, ink, 0.25)), light: toLinear(mixSrgb(ink, r.text, 0.3)) };
+}
+
 export function drawInk(r: PaletteRoles): RGB {
   for (const c of [r.glow, r.accent]) if (contrastRatio(c, r.deep) >= 3.5) return c;
   return r.text;
@@ -313,6 +319,7 @@ export class EmojiPopItem implements DecorItem {
     this.sprite.mesh.scale.set(s, s, 1);
     const r: Rect = [slot.x - slot.size / 2, slot.y - slot.size / 2, slot.x + slot.size / 2, slot.y + slot.size / 2];
     const fade = (c.dim ?? 1) * screenFade(screenRect(c.live, planeRectCorners(box, r)), c.wordRects, c.aspect, 0.01, NO_EDGE_FADE);
+    this.sprite.inks(emojiInks(c.roles));
     this.sprite.alpha = clamp01(p * 3) * (1 - exit) * fade;
     this.object.visible = this.sprite.mesh.visible;
     if (this.object.visible) this.player.renderAt(since, 24);
@@ -368,7 +375,6 @@ export class StickerItem implements DecorItem {
   private sprite: WorldSprite | null = null;
   private art: StickerArt | null = null;
   private id = '';
-  private sat = 0.94;
   private readonly slots = new SlotChooser();
   private readonly lib: StickerLibrary;
   private readonly ids: readonly string[];
@@ -389,8 +395,6 @@ export class StickerItem implements DecorItem {
     const wantLine = c.cue.family === 'editorial' || (c.cue.family !== 'kinetic' && c.cue.seed % 3 === 0) || clash > 1.2;
     const art = (wantLine && la) || ca || la;
     this.id = (art === la ? line : color) ?? '';
-    // a colour sticker that clashes and has no line version: printed flatter
-    this.sat = clash > 1.2 ? 0.7 : 0.94;
     return art ?? null;
   }
 
@@ -430,7 +434,7 @@ export class StickerItem implements DecorItem {
     const fold = exit > 0 ? reach - exit * 1.25 * reach : 2;
     const paper = stickerPaper(c.roles);
     this.sprite.sticker({
-      paper: toLinear(paper), ink: toLinear(stickerInk(c.roles, paper)), line: this.art.line, sat: this.sat,
+      paper: toLinear(paper), ink: toLinear(stickerInk(c.roles, paper)), mid: toLinear(mixSrgb(c.roles.accent, stickerInk(c.roles, paper), 0.25)), line: this.art.line, sat: 0,
       lift: Math.max(1 - down, 0.5 * exit), fold: [nx, ny, fold],
     });
     const r: Rect = [slot.x - slot.size / 2, slot.y - slot.size / 2, slot.x + slot.size / 2, slot.y + slot.size / 2];
@@ -613,7 +617,7 @@ export class ParticlesItem implements DecorItem {
     this.particles.set({
       time: since, dur: Math.min(3.2, Math.max(1, lineEnd - t0 - 1)), aspect: c.aspect,
       size: this.mode === 'burst' ? 0.055 : 0.06, origin, originHalf: half, count: 99, exit,
-      alpha: big ? 1 - 0.85 * c.calm : 1, textBox: c.textBox, keepPad: 0.03,
+      alpha: big ? 1 - 0.85 * c.calm : 1, textBox: c.textBox, keepPad: 0.03, inks: emojiInks(c.roles),
     });
     this.object.visible = true;
     this.info = `${this.mode} ${this.emoji}${big && c.calm > 0.05 ? ` calm ${c.calm.toFixed(2)}` : ''}`;

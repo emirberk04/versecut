@@ -9,6 +9,8 @@ export const visualInfo = {
   scene: '',
   /** Stage 4: hex swatches of the palette roles of this frame (deep, mid, accent, glow, text, hero) */
   palette: [] as string[],
+  /** the song's sculpture: what it is, how much of it is built, where it stands */
+  sculpture: '',
   /** Stage 5: the line's concept and what the decor layer does with it */
   decor: '',
   /** Stage 6: the song's type system, e.g. "type poster-noir: league-gothic + instrument-serif-italic(lowercase) [hero]" */

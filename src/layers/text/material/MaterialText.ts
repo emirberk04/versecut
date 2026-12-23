@@ -62,13 +62,16 @@ export const MAT_GLOBALS = {
   glow: [1, 1, 1] as [number, number, number],
   view: [0, 0, 1, 0] as [number, number, number, number],
   res: [1920, 1080, 0] as [number, number, number],
+  /** package 22: the light of the frame */
+  key: [0, 0, 0, 0] as [number, number, number, number],
+  keyCol: [1, 1, 1] as [number, number, number],
 };
 
 const UNIFORMS = createMaterialUniforms();
 const PLAIN = createWordMat(0);
 PLAIN.strength = 0;
 
-const KEY_SUFFIX = '|textmat-v2';
+const KEY_SUFFIX = '|textmat-v3';
 
 function insertBeforeLastMain(src: string, code: string): string {
   const i = src.lastIndexOf('void main()');
@@ -156,6 +159,8 @@ export class MaterialText extends Text {
     setVec(u.uMatGlow, g.glow);
     setVec(u.uMatView, g.view);
     setVec(u.uMatRes, g.res);
+    setVec(u.uMatKey, g.key);
+    setVec(u.uMatKeyCol, g.keyCol);
     u.uMatPass.value = mat.isTextOutlineMaterial ? 1 : 0;
     u.uMatStrength.value = w.strength;
     u.uMatHero.value = w.hero;

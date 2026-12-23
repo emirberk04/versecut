@@ -488,11 +488,15 @@ export interface SelectSceneOptions extends LyricStats {
    * outside the pool is taken rather than crash.
    */
   pool?: readonly SceneId[] | null;
+  /** the scene already on screen since the opening: kept when it still fits (SCENE_KEEP) */
+  keep?: SceneId | null;
 }
 
 /** how freely the seed chooses among the scenes that fit (plan/seed.ts pickAmongFits) */
 const SCENE_TEMPERATURE = 0.3;
 const SCENE_GATE = 0.62;
+/** the opening scene (chosen from genre + words) stays when the heard song still gives it this share of the best score */
+export const SCENE_KEEP = 0.72;
 
 export function selectScene(mood: SongMood | null, seed: number, opts: SelectSceneOptions = {}): SceneChoice {
   let id: SceneId;
@@ -522,6 +526,9 @@ export function selectScene(mood: SongMood | null, seed: number, opts: SelectSce
           ok: !(usePolarity && opts.polarity === 'light' && !PAPER_SCENES.has(k)) && !(usePool && pool && !pool.has(k)),
         })), noise, strongMotif ? 0.12 : SCENE_TEMPERATURE, strongMotif ? 0.85 : SCENE_GATE);
       id = pick(true, true) ?? pick(false, true) ?? 'gradient';
+      const keep = opts.keep;
+      if (keep && keep !== id && !(opts.polarity === 'light' && !PAPER_SCENES.has(keep)) && !(pool && !pool.has(keep))
+        && final(keep) >= SCENE_KEEP * Math.max(...SCENE_IDS.map(final))) id = keep;
       override = bonuses[id]?.concept ?? null;
     } else {
       // no mood at all (should not happen after the mood lock): the plain motif scene

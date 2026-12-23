@@ -43,6 +43,8 @@ export interface LyricWord {
    * is weak evidence of a held note (src/plan/vocal.ts).
    */
   endImplied?: boolean;
+  /** start and end were measured from the song's own sound (src/core/align): never beat-quantized */
+  measured?: boolean;
 }
 
 /**
@@ -271,6 +273,8 @@ export interface PlanLine {
   section: SectionKind;
   /** repeat group of the line text (LyricLine.groupId) */
   groupId: number;
+  /** package 22: this line comes back in the song: n-th time (0-based) of `of`; it returns in the same form, a little bigger each time */
+  recall?: { n: number; of: number };
   /** consecutive lines of one section form a block; index of that block in the song */
   blockIndex: number;
   /** 0-based occurrence of the chorus block this line is in, -1 outside choruses */
@@ -434,6 +438,8 @@ export interface DirectorLine {
    * transition (not the reversed entrance) takes it off screen.
    */
   transition?: DirectorTransition;
+  /** the line's shot: size, place, cut or move (src/director/shots.ts) */
+  shot?: import('../director/shots').Shot;
   /** Stage 6D: orientation of the world this line is set in, radians (world turns accumulate) */
   worldRoll?: number;
 }
@@ -561,6 +567,8 @@ export interface DirectorFrame {
   jumped: boolean;
   beat: BeatState;
   audio: AudioFrame | null;
+  /** package 22: what each instrument is doing (src/core/audio/parts.ts): kick → background, snare → cuts, voice → type */
+  parts?: import('./audio/parts').InstrumentParts;
   /** section of the line on screen (or of the next line during a breath); null without a plan */
   section: SectionKind | null;
   /** index of the line being shown ('in' phase), −1 during breaths */

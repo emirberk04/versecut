@@ -18,7 +18,7 @@ const vertexShader = /* glsl */ `
 attribute vec4 a_rand;
 attribute vec4 a_rand2;
 uniform float u_travel, u_rise, u_time, u_aspect, u_density, u_opacity, u_spark, u_speed, u_streak, u_treble, u_level, u_fade;
-uniform float u_zoom, u_dolly, u_roll, u_px;
+uniform float u_zoom, u_dolly, u_roll, u_px, u_kick;
 uniform vec2 u_size, u_rot, u_trans;
 uniform vec3 u_c0, u_c1;
 varying vec2 v_q;
@@ -118,7 +118,8 @@ void main() {
   vec2 ax = dot(vel, vel) > 0.0 ? normalize(vel) : vec2(1.0, 0.0);
   vec2 ay = vec2(-ax.y, ax.x);
   vec2 corner = ax * position.x * (size * 0.5 + stretch) + ay * position.y * size * 0.5;
-  float zl = u_zoom * exp(u_dolly * pf);
+  // package 22: the kick pushes the picture, near things further than far ones
+  float zl = u_zoom * exp(u_dolly * pf) * (1.0 + (0.014 + 0.05 * pf) * u_kick);
   float cr = cos(u_roll), sr = sin(u_roll);
   // inverse of the base field mapping: s = R(−roll) · p · zoom
   mat2 R = mat2(cr, -sr, sr, cr);
@@ -152,6 +153,8 @@ void main() {
 
 export interface ParticleFrame {
   travel: number;
+  /** package 22: the kick drum 0..1 */
+  kick?: number;
   rise: number;
   time: number;
   aspect: number;
@@ -196,7 +199,7 @@ export class ParticleField {
         u_travel: { value: 0 }, u_rise: { value: 0 }, u_time: { value: 0 }, u_aspect: { value: 16 / 9 },
         u_density: { value: 1 }, u_opacity: { value: spec.opacity }, u_spark: { value: 0 }, u_speed: { value: spec.speed },
         u_streak: { value: spec.streak ?? 0 }, u_treble: { value: 0 }, u_level: { value: 0.5 }, u_fade: { value: 0 },
-        u_zoom: { value: 1 }, u_dolly: { value: 0 }, u_roll: { value: 0 }, u_px: { value: 1 / 1080 },
+        u_zoom: { value: 1 }, u_dolly: { value: 0 }, u_roll: { value: 0 }, u_px: { value: 1 / 1080 }, u_kick: { value: 0 },
         u_size: { value: new Vector2(spec.size[0], spec.size[1]) },
         u_rot: { value: new Vector2() }, u_trans: { value: new Vector2() },
         u_c0: { value: new Vector3(1, 1, 1) }, u_c1: { value: new Vector3(1, 1, 1) }, u_paper: { value: 0 },
@@ -214,6 +217,7 @@ export class ParticleField {
     const u = this.material.uniforms;
     u.u_travel.value = f.travel;
     u.u_rise.value = f.rise;
+    u.u_kick.value = f.kick ?? 0;
     u.u_time.value = f.time;
     u.u_aspect.value = f.aspect;
     u.u_px.value = f.px;

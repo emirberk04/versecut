@@ -10,6 +10,8 @@
 // Layout: the poster fills the freer side of the frame (decided per section, never while a line
 // is read). Its ink is darker than the field, so the light lyric only gains contrast over it;
 // under the words it steps back softly instead of being cut out.
+// Story (package 22): a poster in the sun. Its colour is held back in the verse and goes loud in the chorus; it
+// fades at the end. The list lights up line by line where the voice is.
 import type { SceneDef, SceneDrive, SceneLive, SceneLiveInput } from './types';
 import { buildTitleListTexture, prepareTitleList } from './titleListText';
 
@@ -51,11 +53,14 @@ vec3 sceneColor(vec2 p) {
   ground = mix(ground, vec3(0.94, ceilLab().yz * 0.1 + vec2(0.002, 0.012)), u_paper);
   ink = mix(ink, vec3(0.13, u_deepLab.yz * 0.3), u_paper);
 
+  ground.yz *= (0.5 + 0.5 * smoothstep(0.0, 0.6, TIDE)) * (1.0 - 0.5 * TURN);
   vec3 lab = ground;
   lab.x *= 0.96 + 0.04 * (1.0 - smoothstep(0.3, 1.1, length(screenPos() * vec2(0.6, 1.0))));
 
   float S = u_a.z;
   vec2 q = (p - u_a.xy) / S + 0.5;          // 0..1 over the poster, y up
+  vec3 said = mix(vec3(top, u_glowLab.yz), inkAt(vec3(u_accentLab.x, u_accentLab.yz * 1.4), 0.6, 0.15), u_paper);
+  ink = mix(ink, said, clamp(0.75 * wordGlow(p, 0.2) + 0.9 * wordRings(p, 0.6, 0.09), 0.0, 1.0));
   float inside = step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0);
   vec2 cell = vec2(mod(u_a.w, u_texInfo.x), floor(u_a.w / u_texInfo.x));
   // canvas rows run down: poster y up → canvas v down → texture v up (uploaded flipped)

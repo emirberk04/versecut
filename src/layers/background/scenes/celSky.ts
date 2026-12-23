@@ -10,6 +10,9 @@
 // the sky in one hard cut — day bands → the warm set — and the clouds change places with it
 // (state = warmth threshold; reported to the flash governor). A cloud never covers the lyric:
 // each slides clear of the lyric's box.
+// Story (package 22): a day drawn on cels. The sun climbs an arc across the sky, the clouds gather for the
+// chorus, and after the last one it sinks into the evening bands. A hero word pops a handful of
+// four-point sparkles round itself.
 import type { SceneDef } from './types';
 
 export const CEL_CLOUDS = 7;
@@ -51,12 +54,25 @@ vec3 sceneColor(vec2 p) {
 
   vec3 line = vec3(max(0.04, u_deepLab.x * 0.6), u_deepLab.yz);
   float ow = u_a.z;
+  // the sun: a flat disc on its way across the frame
+  float arc = clamp(AGE * 1.05, 0.0, 1.0);
+  vec2 sunC = vec2(mix(-0.78, 0.78, arc) * halfS.x, 0.4 * sin(3.14159 * arc) - 0.08 - 0.45 * TURN) + followView(0.8);
+  float sunD = length(p - sunC) - 0.12;
+  vec3 sunLab = inkAt(vec3(u_accentLab.x, u_accentLab.yz * 1.3), min(top, max(u_accentLab.x, u_glowLab.x)), 0.1);
+  float ray = 1.0 - aastep(0.0, sunD - 0.035 - 0.012 * u_bass);
+  lab = mix(lab, mix(lab, sunLab, 0.4), ray);
+  lab = mix(lab, sunLab, 1.0 - aastep(0.0, sunD));
+  lab = mix(lab, line, 1.0 - aastep(ow, abs(sunD)));
+  pLab = mix(pLab, inkAt(sunLab, 0.82, 0.12), 1.0 - aastep(0.0, sunD));
+  pLab = mix(pLab, vec3(0.3, line.yz), 1.0 - aastep(ow, abs(sunD)));
   for (int ii = 0; ii < ${CEL_CLOUDS}; ii++) {
     float i = float(ii);
     vec2 h = hash22(vec2(i * 5.3 + 1.1, st * 7.0 + 0.3) + u_b.xy * 19.0);
     // the first three are the cumulus bank along the foot of the frame, the rest drift above
     float bank = step(i, 2.5);
-    float sc = u_b.z * mix(0.16 + 0.15 * h.y, 0.42 + 0.2 * h.y, bank);
+    float come = i < 1.5 || i > 5.5 ? 1.0 : smoothstep(0.05 * i, 0.05 * i + 0.2, TIDE + 0.15 * AGE);
+    if (come <= 0.02) continue;
+    float sc = u_b.z * (0.4 + 0.6 * come) * mix(0.16 + 0.15 * h.y, 0.42 + 0.2 * h.y, bank);
     // layers slide at their own speed and wrap around the frame (+ a cloud's width)
     float span = halfS.x * 2.0 + sc * mix(4.0, 1.6, bank);
     float x = mod((mix(h.x + i * 0.23, (i + 0.5 * h.x) / 3.0, bank)) * span + u_a.x * (0.006 + 0.004 * i) * (0.6 + h.y), span) - span * 0.5;
@@ -84,7 +100,7 @@ vec3 sceneColor(vec2 p) {
   vec2 gh = hash22(gi + floor(u_a.w) * 3.7);
   vec2 sp = fract(gq) - 0.5 - (gh - 0.5) * 0.6;
   float star = (1.0 - aastep(0.0, abs(sp.x) * abs(sp.y) * 260.0 + length(sp) * 3.2 - 0.22)) * step(0.82, gh.x) * step(length(sp), 0.1);
-  star *= textKeepOut(p, 0.04, 0.05);
+  star = max(star, wordStars(p));
   lab = mix(lab, vec3(min(0.95, top + 0.16), u_glowLab.yz * 0.5), star);
   pLab = mix(pLab, vec3(0.99, 0.0, 0.01), star);
   lab = mix(lab, paperGuard(pLab, p), u_paper);
@@ -96,6 +112,7 @@ export const celSkyScene: SceneDef = {
   meta: {
     id: 'cel-sky', label: 'Cel gökyüzü', mood: 'pop, k-pop, hyperpop, iyimser rap; gündüz, düz renk, kontur', resolution: 0.55, rtMax: 2048,
     fog: 0.2, paperNative: true, upright: true, families: ['kinetic', 'dreamy'],
+    light: (d) => { const k = Math.min(1, d.story.age * 1.05); return [(k * 2 - 1) * 0.72 * d.aspect * 0.5, 0.4 * Math.sin(Math.PI * k) - 0.08, 0.5]; },
     cut: { key: (p) => p.a[1], delta: 0.1 },
   },
   fragment,

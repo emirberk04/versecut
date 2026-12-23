@@ -150,7 +150,10 @@ export function titleDropOf(plan: Plan | null): TitleDrop | null {
   if (!plan || plan.hook?.reason !== 'title') return null;
   for (const c of planPayoffs(plan)) {
     if (c.source !== 'hook' || c.keyWords.length === 0) continue;
-    return { lineIndex: c.lineIndex, wordIndex: Math.min(...c.keyWords), toWordIndex: Math.max(...c.keyWords) };
+    // the name as sung: a line-synced payoff may land on the line's first word (its time is the
+    // only sure one), but what is SET as the title is always the title
+    const keys = plan.lines[c.lineIndex]?.signature?.keyWords ?? c.keyWords;
+    return { lineIndex: c.lineIndex, wordIndex: Math.min(...keys), toWordIndex: Math.max(...keys) };
   }
   return null;
 }

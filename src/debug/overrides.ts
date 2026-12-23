@@ -111,7 +111,7 @@ export interface MotionOverrides {
   cammode?: 'static' | 'track' | 'journey';
   /** Stage 3b `&vocal=`: vocal treatment forced on every hero word */
   vocal?: 'held' | 'melisma' | 'spelled' | 'stutter' | 'shout';
-  /** `&heldfx=`: held-word variant forced (track | multiply | swell | wave | push) */
+  /** `&heldfx=`: held-word variant forced (src/layers/text/vocal/heldVariants.ts HELD_VARIANTS) */
   heldfx?: string;
   /** Stage 4 `&scene=`: background scene id (src/layers/background/scenes) */
   scene?: string;
@@ -129,6 +129,14 @@ export interface MotionOverrides {
   polarity?: 'light' | 'dark';
   /** Package 1 `&arc=`: song-arc stage forced on every block (open | build | peak | break | resolve) */
   arc?: string;
+  /** `&sculpture=`: the song's sculpture is this concept / icon, or 'off' */
+  sculpture?: string;
+  /** `&shots=off`: no shot sizes and no cuts (src/director/shots.ts) */
+  shots?: string;
+  /** `&finale=off`: no word poster at the end (src/layers/sculpture/finale.ts) */
+  finale?: string;
+  /** `&solo=turn|sweep|flock`: what the object does while nobody sings (src/layers/sculpture/solo.ts) */
+  solo?: string;
   /** Package 1 `&emblem=`: emblem concept / icon id, or 'off' */
   emblem?: string;
   /** Package 1B `&titlecard=`: title card composition id, or 'off' */
@@ -168,7 +176,7 @@ export function getMotionOverrides(): MotionOverrides {
   const out: MotionOverrides = {};
   try {
     const q = new URLSearchParams(location.search);
-    for (const k of ['entrance', 'hero', 'layout', 'font', 'accent', 'look', 'cam', 'moment', 'heldfx', 'scene', 'palette', 'decor', 'follower', 'transition', 'kit', 'arc', 'emblem', 'titlecard', 'hooksig', 'inter', 'plankit', 'cover', 'instr', 'music', 'payoff', 'band', 'textmat', 'imperfect', 'ghost', 'pen', 'emblang'] as const) {
+    for (const k of ['entrance', 'hero', 'layout', 'font', 'accent', 'look', 'cam', 'moment', 'heldfx', 'scene', 'palette', 'decor', 'follower', 'transition', 'kit', 'arc', 'emblem', 'titlecard', 'hooksig', 'inter', 'plankit', 'cover', 'instr', 'music', 'payoff', 'band', 'textmat', 'imperfect', 'ghost', 'pen', 'emblang', 'sculpture', 'shots', 'finale', 'solo'] as const) {
       const v = q.get(k);
       if (v) out[k] = v;
     }

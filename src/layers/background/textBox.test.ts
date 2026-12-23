@@ -139,7 +139,7 @@ describe('keep-out placement', () => {
   it('double-exposure: side + size from the section box, never the live one', () => {
     const v: SceneVariation = { hue: 0, speed: 1, density: 1, warp: 0.5, r: [0.2, 0.5, 0.5, 0.1] };
     const base = {
-      time: 10, travel: 8, energy: 0.5, level: 0.6, warm: 0.3, bass: 0.2, pulse: 0.1, spark: 0, treble: 0.2, calm: 0, text: 1, beat: 20, beatLocked: 1, aspect: ASPECT,
+      time: 10, travel: 8, energy: 0.5, level: 0.6, warm: 0.3, bass: 0.2, pulse: 0.1, snare: 0, story: { tide: 0.35, age: 0.2, turn: 0, hush: 0 }, spark: 0, treble: 0.2, calm: 0, text: 1, beat: 20, beatLocked: 1, aspect: ASPECT,
     };
     const d = (live: ScreenBox, section: ScreenBox): SceneDrive => ({ ...base, textBox: live, textBoxSection: section });
     const a = SCENES['double-exposure'].params(d([0.3, 0, 0.3, 0.1], [0.3, 0, 0.3, 0.1]), v).a;

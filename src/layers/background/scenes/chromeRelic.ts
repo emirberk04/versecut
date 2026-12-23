@@ -12,6 +12,9 @@
 // bass swells the strip light a little. No beat.
 // It stands clear of the lyric (beside it, or above / below a wide line, cropped by the frame).
 // Paper (native): pale seamless paper, darker metal, the same soft contact shadow.
+// Story (package 22): a photo shoot. Only the strip light in the verse, the big softbox comes up in the
+// chorus and goes off in the bridge. The words are in the room with the object: the one being sung
+// is a lamp that runs over the metal.
 import type { SceneDef, SceneLive, SceneLiveInput } from './types';
 
 export const RELIC_FORMS = 3;
@@ -68,7 +71,7 @@ vec3 relicRoom(vec3 r) {
   // softbox overhead, strip light on the other side
   float box = smoothstep(0.3, 0.42, r.y) * smoothstep(0.99, 0.94, r.y) * smoothstep(0.7, 0.56, abs(r.x + 0.1));
   float strip = smoothstep(0.12, 0.08, abs(r.x + 0.74 - 0.12 * r.y)) * smoothstep(-0.35, -0.2, r.y) * smoothstep(0.9, 0.7, r.y);
-  c = mix(c, vec3(1.05), box);
+  c = mix(c, vec3(1.05), box * (0.3 + 0.7 * smoothstep(0.05, 0.6, TIDE)) * (1.0 - 0.6 * HUSH));
   return mix(c, vec3(0.95), strip * u_b.z);
 }
 
@@ -129,6 +132,10 @@ vec3 sceneColor(vec2 p) {
   n.yz = n.yz * rx;
   vec3 r = reflect(rd, n);
   vec3 m = relicRoom(r);
+  // the word being sung is a lamp in front of it
+  vec3 toWord = normalize(vec3((wordAt(0) - c) / S, 1.1));
+  float lamp = max(0.0, dot(r, toWord));
+  m += oklabToLinear(vec3(0.9, u_glowLab.yz)) * u_words[0].w * (0.9 * pow(lamp, 26.0) + 0.16 * pow(lamp, 4.0));
   // the hand-polished skin: the reflection is not perfect glass
   float fres = pow(1.0 - max(0.0, n.z), 4.0);
   m = mix(m * 0.94, m * 1.1 + 0.05, fres);
@@ -192,6 +199,7 @@ export const chromeRelicScene: SceneDef = {
   meta: {
     id: 'chrome-relic', label: 'Krom nesne', mood: 'R&B, melodik rap, alternatif pop; durgun, pahalı, biraz huzursuz', resolution: 0.6, rtMax: 2000, fog: 0.15,
     paperNative: true, upright: true, families: ['cinematic', 'editorial'],
+    light: () => [-0.35, 0.45, 0.5],
     cut: { key: (p) => Math.round(p.a[0] * 20) * 100 + Math.round(p.b[1] * 20), delta: 0.07 },
   },
   fragment,

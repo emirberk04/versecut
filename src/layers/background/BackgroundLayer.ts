@@ -22,10 +22,12 @@ import { AUTO_STYLE, narrowPool, type EngineStyle } from '../../plan/profile';
 import { liveComfort } from '../../stage/comfort';
 import { liveFlash } from '../../director/flashGovernor';
 import { getCoverStore } from '../shared/coverStore';
-import { getSceneLink } from '../shared/sceneLink';
+import { DEFAULT_LIGHT, getSceneLink } from '../shared/sceneLink';
 import { getPaletteStore, type PaletteStore } from '../shared/paletteStore';
 import type { Layer, LayerContext, TrackContext, Viewport } from '../types';
 import { artworkSwatches } from './artwork';
+import { IDLE_STORY, buildStory, meaningAt, storyAt, type StoryPlan } from './story';
+import { WordHits } from './wordHits';
 import { Envelopes, IDLE_TARGET, applyMusic, computeDrive, scaleBackgroundChroma, sectionAt, sectionBlocks, sectionIndexAt, travelSpeed, type SectionBlock } from './drive';
 import { BaseField, BaseInstance, type BaseUniformValues } from './gpu/BaseField';
 import { ParticleField } from './gpu/ParticleField';
@@ -61,6 +63,8 @@ interface Instance {
   turn: WorldTurn;
 }
 
+const NO_WORDS = new WordHits();
+
 export class BackgroundLayer implements Layer {
   readonly id = 'background';
   private ctx: LayerContext | null = null;
@@ -90,6 +94,9 @@ export class BackgroundLayer implements Layer {
   private plan: Plan | null = null;
   private focus: FocusRegistry | null = null;
   private readonly textBox = new TextBoxTracker();
+  /** package 22: the scene's story over the song and the sung words as the scene sees them */
+  private story: StoryPlan | null = null;
+  private readonly words = new WordHits();
   private readonly lineBox = new TextBoxTracker();
   private readonly sectionBox = new SectionBoxLatch();
   private readonly viewProj = new Matrix4();
@@ -195,6 +202,7 @@ export class BackgroundLayer implements Layer {
     this.plan = plan;
     const force = getMotionOverrides().arc;
     this.blocks = sectionBlocks(plan, plan ? songArc(plan, { force: isArcStage(force) ? force : null }) : null);
+    this.story = buildStory(plan);
     this.scenes.setLyricStats(plan ? countConcepts(plan.lyrics.lines) : null, lyricWordRate(plan));
     this.scenes.setKit(plan?.styleKit ?? null);
     // scenes that draw from the lyrics (type-wall) start their texture now (drawn across frames,
@@ -268,7 +276,15 @@ export class BackgroundLayer implements Layer {
       drop: (mu?.dropAt != null ? liveFlash.scaleOf(`drop:${mu.dropAt}`) : 1) * calmK,
       payoff: (mu?.payoff ? liveFlash.scaleOf(`payoff:${mu.payoff.at}`) : 1) * calmK,
     };
-    const section = applyMusic(this.idle ? IDLE_TARGET : sectionAt(this.blocks, frame.time), frame.music, frame.time, gains);
+    const target = applyMusic(this.idle ? IDLE_TARGET : sectionAt(this.blocks, frame.time), frame.music, frame.time, gains);
+    // package 22: what is being sung is what is seen (light rises on "light", falls on "night" …)
+    const mean = meaningAt(this.idle ? null : this.story, frame.time);
+    const meanK = 1 - 0.5 * liveComfort.calm;
+    const section = {
+      ...target,
+      level: Math.max(0.12, Math.min(1, target.level + mean.level * meanK)),
+      warm: Math.max(0, Math.min(1, target.warm + mean.warm * meanK)),
+    };
     // roles: backgrounds in dark semantics (the scenes draw them; the composite maps to paper),
     // text / hero final. The store gets what is SEEN (paper-mapped backgrounds) for text / decor.
     // the song arc washes the background out in the break, narrows it in the open (text untouched)
@@ -292,7 +308,7 @@ export class BackgroundLayer implements Layer {
     // package 6A calm mode: the scenes' own jitter / hops / beat breaths step back like for a big moment
     this.env.calm = Math.max(this.env.calm, liveComfort.calm);
     if (!frame.jumped && frame.dt > 0) {
-      this.travel += frame.dt * travelSpeed(section.level, this.env.rms, this.env.calm);
+      this.travel += frame.dt * travelSpeed(section.level, this.env.rms, this.env.calm) * (1 + mean.wind);
       this.rise += frame.dt * section.warm;
     }
     const d = computeDrive(frame, section, this.env, this.travel, energy, this.drive);
@@ -310,6 +326,11 @@ export class BackgroundLayer implements Layer {
     const sb = this.sectionBox.update(frame.jumped ? -2 - si : si, this.lineBox, lineKey);
     for (let i = 0; i < 4; i++) { d.textBox[i] = tb[i]; d.textBoxSection[i] = sb[i]; }
     d.aspect = vpt.aspect;
+    if (this.idle) Object.assign(d.story, IDLE_STORY);
+    else storyAt(this.story, frame.time, d.story);
+    // what the music does live: a drop / payoff breaks the scene's event loose, silence stops it
+    d.story.tide = Math.max(0, Math.min(1, (d.story.tide + mean.tide * meanK + 0.35 * Math.max(0, section.level - 0.8) * 5 * (mu?.payoff || mu?.dropAt != null ? 1 : 0)) * (1 - (mu?.silence ?? 0))));
+    this.words.update(frame, this.focus, this.viewProj.elements, vpt.aspect, wallDt, this.env.calm);
 
     // ---- instances: neutral (until faded out) + chosen
     const wanted: { key: string; id: SceneId; variation: SceneVariation; motif: ParticleSpec | null; weight: number }[] = [];
@@ -350,9 +371,22 @@ export class BackgroundLayer implements Layer {
       }
       this.uniforms = baseUniforms(r, d, params, inst.seed, this.uniforms ?? undefined);
       this.uniforms.paper = paper;
+      this.uniforms.words = this.words.at;
+      this.uniforms.wordHalf = this.words.half;
       inst.base.set(this.uniforms);
       const lv = layerView(this.view, BASE_PARALLAX);
       link.view.x = lv.x; link.view.y = lv.y; link.view.zoom = lv.zoom; link.view.roll = lv.roll;
+      // package 22: one light for everything in the frame — the scene's source, or the object on stage
+      if (inst === shown[shown.length - 1]?.inst) {
+        const [lx, ly, lk] = def.meta.light?.(d, params) ?? [DEFAULT_LIGHT.x, DEFAULT_LIGHT.y, DEFAULT_LIGHT.k];
+        const o = link.object, L = link.light, on = Math.min(1, o.k);
+        const c = toLinear(r.glow);
+        link.sceneLightX = lx;
+        L.x = lx + (o.x - lx) * on; L.y = ly + (o.y - ly) * on;
+        L.k = (lk + (o.k - lk) * on) * (1 - paper) * (0.85 + 0.3 * d.bass);
+        for (let i = 0; i < 3; i++) L.rgb[i] = c[i] + (o.rgb[i] - c[i]) * on;
+        link.wet = inst.id === 'rain-glass' ? weight * d.story.tide * (1 - d.story.turn) : 0;
+      }
       if (inst.id === 'dither') link.ditherCell = params.a[0];
       // light scenes: stars / motes drift around the lyric instead of crossing it
       inst.base.setView(lv.x, lv.y, lv.zoom, lv.roll);
@@ -368,16 +402,16 @@ export class BackgroundLayer implements Layer {
       field.renderInstance(ctx.renderer, inst.base);
       const px = 1 / Math.max(1, vp.pxHeight * vp.pixelRatio);
       const common = {
-        travel: d.travel, rise: this.rise, time: d.time, aspect: vp.aspect, px, spark: d.spark, treble: d.treble, level: d.level,
+        travel: d.travel, kick: d.pulse, rise: this.rise, time: d.time, aspect: vp.aspect, px, spark: d.spark, treble: d.treble, level: d.level,
         // an upright scene's sprites step to the new up in the dark of the dissolve
         fade: def.meta.upright && inst.turn.up !== inst.turn.upB && inst.turn.mix > 0 ? weight * Math.abs(2 * inst.turn.mix - 1) : weight, 
       };
       inst.particles.update({
-        ...common, density: Math.min(1, inst.variation.density * (0.75 + 0.25 * d.level)), opacity: 1,
+        ...common, density: Math.min(1, inst.variation.density * (0.75 + 0.25 * d.level)) * tideShare(inst.particles.spec, d), opacity: 1,
         c0: toLinear(r[inst.particles.spec.colors[0]]), c1: toLinear(r[inst.particles.spec.colors[1]]), paper,
       });
       inst.motifs.update({
-        ...common, density: 1, opacity: 0.8 + 0.4 * d.level,
+        ...common, density: tideShare(inst.motifs.spec, d), opacity: 0.8 + 0.4 * d.level,
         c0: toLinear(r[inst.motifs.spec.colors[0]]), c1: toLinear(r[inst.motifs.spec.colors[1]]), paper,
       });
     }
@@ -525,6 +559,11 @@ export class BackgroundLayer implements Layer {
   }
 }
 
+/** package 22: how many of a layer's particles are out at this point of the story */
+export function tideShare(spec: ParticleSpec, d: Pick<SceneDrive, 'story'>): number {
+  return spec.tide ? spec.tide[0] + (spec.tide[1] - spec.tide[0]) * d.story.tide : 1;
+}
+
 /** Shader uniform values of a scene for the roles of this frame (pure). */
 export function baseUniforms(
   r: PaletteRoles, d: SceneDrive, params: { a: BaseUniformValues['a']; b: BaseUniformValues['b'] },
@@ -539,6 +578,10 @@ export function baseUniforms(
   u.bass = d.bass; u.pulse = d.pulse; u.spark = d.spark; u.treble = d.treble; u.calm = d.calm;
   u.text = d.text; u.beat = d.beat; u.beatLocked = d.beatLocked;
   u.textBox = d.textBox;
+  u.snare = d.snare;
+  u.story = [d.story.tide, d.story.age, d.story.turn, d.story.hush];
+  u.words ??= NO_WORDS.at;
+  u.wordHalf ??= NO_WORDS.half;
   u.a = params.a; u.b = params.b; u.seed = seed;
   return u;
 }

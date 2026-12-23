@@ -43,12 +43,48 @@ fn cache_dir(app: &AppHandle) -> Result<PathBuf, String> {
   Ok(dir)
 }
 
+/// Measured word times (keys `words:…`, src/core/align) are kept up to this size; beyond it the
+/// songs not played for the longest time go. They are measured again when they play.
+const WORDS_MAX_BYTES: u64 = 50 * 1024 * 1024;
+const WORDS_PREFIX: &str = "words-";
+
+/// The files to remove so that the rest fits `max`: oldest first.
+fn to_prune(mut files: Vec<(PathBuf, u64, std::time::SystemTime)>, max: u64) -> Vec<PathBuf> {
+  let mut total: u64 = files.iter().map(|f| f.1).sum();
+  files.sort_by_key(|f| f.2);
+  let mut out = Vec::new();
+  for (path, size, _) in files {
+    if total <= max {
+      break;
+    }
+    total -= size;
+    out.push(path);
+  }
+  out
+}
+
+fn prune_words(dir: &std::path::Path) {
+  let Ok(entries) = fs::read_dir(dir) else { return };
+  let files = entries
+    .flatten()
+    .filter(|e| e.file_name().to_string_lossy().starts_with(WORDS_PREFIX))
+    .filter_map(|e| e.metadata().ok().and_then(|m| Some((e.path(), m.len(), m.modified().ok()?))))
+    .collect();
+  for path in to_prune(files, WORDS_MAX_BYTES) {
+    let _ = fs::remove_file(path);
+  }
+}
+
 #[tauri::command]
 pub fn lyrics_cache_get(app: AppHandle, key: String) -> Result<Option<String>, String> {
   let path = cache_dir(&app)?.join(file_name_for_key(&key));
   let Ok(text) = fs::read_to_string(&path) else {
     return Ok(None);
   };
+  if key.starts_with("words:") {
+    // played now: the last one to be pruned
+    let _ = fs::File::options().append(true).open(&path).and_then(|f| f.set_modified(std::time::SystemTime::now()));
+  }
   match serde_json::from_str::<Entry>(&text) {
     // The key is stored to rule out hash collisions.
     Ok(entry) if entry.key == key => Ok(Some(entry.value)),
@@ -59,18 +95,31 @@ pub fn lyrics_cache_get(app: AppHandle, key: String) -> Result<Option<String>, S
 #[tauri::command]
 pub fn lyrics_cache_put(app: AppHandle, key: String, value: String) -> Result<(), String> {
   let dir = cache_dir(&app)?;
+  let words = key.starts_with("words:");
   fs::create_dir_all(&dir).map_err(|e| format!("create {}: {e}", dir.display()))?;
   let path = dir.join(file_name_for_key(&key));
   let tmp = path.with_extension("json.tmp");
   let text = serde_json::to_string(&Entry { key, value }).map_err(|e| e.to_string())?;
   fs::write(&tmp, text).map_err(|e| format!("write {}: {e}", tmp.display()))?;
   fs::rename(&tmp, &path).map_err(|e| format!("rename {}: {e}", path.display()))?;
+  if words {
+    prune_words(&dir);
+  }
   Ok(())
 }
 
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn the_songs_not_played_for_longest_go_first() {
+    let at = |s| std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(s);
+    let files = vec![(PathBuf::from("b"), 10, at(20)), (PathBuf::from("a"), 10, at(10)), (PathBuf::from("c"), 10, at(30))];
+    assert_eq!(to_prune(files.clone(), 20), vec![PathBuf::from("a")]);
+    assert!(to_prune(files, 30).is_empty());
+    assert!(file_name_for_key("words:x|y|1").starts_with(WORDS_PREFIX));
+  }
 
   #[test]
   fn file_names_are_safe_and_distinct() {

@@ -10,6 +10,7 @@
 // selection table in ../selectScene.ts. background.test.ts checks every registered scene.
 import type { Texture } from 'three';
 import type { DirectorFrame, Plan } from '../../../core/types';
+import type { SceneStory } from '../story';
 import type { StyleFamily } from '../../../plan/styleKit';
 import type { PaletteRole } from '../../shared/palette';
 
@@ -58,16 +59,18 @@ export interface SceneDrive {
   warm: number;
   /** slow bass swell 0..1 */
   bass: number;
-  /** beat pulse 0..1 (small) */
+  /** the kick drum 0..1: it moves the scene (../../../core/audio/parts.ts) */
   pulse: number;
-  /** onset spark envelope 0..1 */
+  /** the snare 0..1: it cuts */
+  snare: number;
+  /** a hero word was just sung (envelope) 0..1 */
   spark: number;
   treble: number;
   /** 0..1: another layer owns the big moment (bigMove owner / high trauma) */
   calm: number;
   /** 0..1 text on screen (fog scrim; graphic scenes also thin out behind it) */
   text: number;
-  /** beats on the song timeline (index + phase); meaningful only when beatLocked = 1 */
+  /** beats on the song timeline, even numbers on the snare; meaningful only when beatLocked = 1 */
   beat: number;
   /** 1 with a locked live beat grid, else 0 (graphic scenes then step on song time instead) */
   beatLocked: number;
@@ -77,6 +80,8 @@ export interface SceneDrive {
   textBoxSection: [number, number, number, number];
   /** screen width / height */
   aspect: number;
+  /** the scene's story over the song (../story.ts): how much is happening, what has piled up, the resolution, the hush */
+  story: SceneStory;
 }
 
 export type ParticleMode =
@@ -99,6 +104,8 @@ export interface ParticleSpec {
   colors: [PaletteRole, PaletteRole];
   /** motion speed multiplier */
   speed: number;
+  /** share of the particles there at a tide 0 and 1 (story): rain that starts as a drizzle. Absent = always all */
+  tide?: [number, number];
   /** 'dust' only: how far warmth turns the drift into rising embers (0..1) */
   lift?: number;
   /** streak stretch along motion (flow / rain / shoot) */
@@ -133,6 +140,8 @@ export interface SceneMeta {
    * world-turn transition it is shown upright for the new direction (gpu/view.ts uprightTurn).
    */
   upright?: boolean;
+  /** package 22: where this scene's light comes from now: [x, y, strength 0..1] in screen heights. Absent = a key light from the upper left */
+  light?: (d: SceneDrive, p: { a: readonly number[]; b: readonly number[] }) => [number, number, number];
   /** Stage 6: edit families (src/plan/styleKit.ts); selectScene leans mildly towards the song's kit */
   families?: StyleFamily[];
   /**

@@ -107,6 +107,7 @@ export const LIB_CREDITS: Credit[] = [
   { name: 'lottie-web', detail: 'MIT' },
   { name: 'Rough.js', detail: 'MIT' },
   { name: 'yaml', detail: 'ISC' },
+  { name: 'w2v-bert-2.0-music-lyrics-ctc', detail: 'MIT — optional word sync model' },
   { name: 'Tauri', detail: 'Apache-2.0 / MIT' },
   { name: 'mediaremote-adapter', detail: 'BSD 3-Clause — Copyright (c) 2025 Jonas van den Berg and contributors' },
 ];

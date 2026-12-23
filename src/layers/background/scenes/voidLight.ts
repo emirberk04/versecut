@@ -10,6 +10,9 @@
 // box, so it moves only at a section cut — a hard re-light, reported to the flash governor).
 // Behind the lyric the light is capped at the ceiling (topAt), so the words keep their contrast;
 // clear of it the shaft is free to be a real light.
+// Story (package 22): one day of one window. The shaft leans from one side to the other as the hours pass; it
+// is a blade in the first verse, wide open in the chorus, a thread in the bridge, and after the
+// last chorus it fills the room. The voice lights the haze round the words.
 import type { SceneDef } from './types';
 
 /** shaft half-width at the floor, screen heights: rest … fully open */
@@ -32,11 +35,12 @@ float voidDust(vec2 p, float scale, float t, vec2 seed) {
 
 vec3 sceneColor(vec2 p) {
   float fy = u_b.w;                       // floor line
-  vec2 apex = vec2(u_a.x + u_b.z, 0.95);
+  vec2 apex = vec2(u_a.x + u_b.z * 0.4 + mix(-0.55, 0.55, AGE) * (u_b.x < 0.5 ? 1.0 : -1.0), 0.95);
   float t = (apex.y - p.y) / (apex.y - fy);   // 0 at the source, 1 on the floor
   // the shaft's axis leans from the apex to the pool centre
   float axis = mix(apex.x, u_a.x, clamp(t, 0.0, 1.3));
-  float w = mix(0.035, u_a.y, clamp(t, 0.0, 1.2));
+  float open = u_a.y * (0.7 + 0.45 * TIDE - 0.25 * HUSH + 2.2 * TURN);
+  float w = mix(0.035 + 0.3 * TURN, open, clamp(t, 0.0, 1.2));
   float dx = (p.x - axis) / max(w, 1e-3);
   // lateral profile: a soft Gaussian body with a slightly firmer edge (a cut beam, not a glow)
   float body = exp(-dx * dx * 1.15);
@@ -61,7 +65,10 @@ vec3 sceneColor(vec2 p) {
 
   // dust: only where the light is (two depths)
   float dust = voidDust(p, 26.0, u_time, u_b.xy * 31.0) + 0.6 * voidDust(p + 3.7, 47.0, u_time * 1.3, u_b.yx * 17.0);
-  light += dust * beam * above * 0.4;
+  light += dust * beam * above * (0.4 + 0.5 * wordGlow(p, 0.3));
+  // the voice in the haze
+  light += (0.1 * wordGlow(p, 0.28) + 0.16 * wordWake(p, 0.45, 1.0)) * (0.5 + 0.8 * haze);
+  light += 0.3 * pool * wordHit();
   // perceptual lift: haze in a dark room is seen long before it is bright
   light = pow(clamp(light * u_a.w, 0.0, 1.0), 0.62);
 
@@ -79,6 +86,7 @@ export const voidLightScene: SceneDef = {
   meta: {
     id: 'void-light', label: 'Tek ışık', mood: 'gospel, soul, rap balad, dramatik, yalnız; boşluk ve tek kaynak', resolution: 0.4, fog: 0.15,
     upright: true, families: ['cinematic', 'dreamy'],
+    light: (d, p) => [p.a[0], 0.75, 0.5 + 0.4 * d.level],
     // the shaft re-lights on another column at a section cut
     cut: { key: (p) => Math.round(p.a[0] * 12), delta: 0.06 },
   },

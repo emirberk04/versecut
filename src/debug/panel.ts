@@ -255,7 +255,8 @@ export class DebugPanel {
     // Stage 4: background scene + palette roles (deep, mid, accent, glow, text, hero)
     if (this.el.scene.textContent !== visualInfo.scene) this.el.scene.textContent = visualInfo.scene;
     // Stage 5: the line's concept + what the decor layer drew for it
-    if (this.el.decor.textContent !== visualInfo.decor) this.el.decor.textContent = visualInfo.decor;
+    const decorLine = [visualInfo.decor, visualInfo.sculpture].filter(Boolean).join('\n');
+    if (this.el.decor.textContent !== decorLine) this.el.decor.textContent = decorLine;
     // package 1: song arc stage + the emblem's state
     if (this.el.arc.textContent !== visualInfo.arc) this.el.arc.textContent = visualInfo.arc;
     // package 1B: hook group + signature composition + title card

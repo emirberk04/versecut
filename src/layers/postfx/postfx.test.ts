@@ -169,9 +169,9 @@ describe('computeFx', () => {
     expect(computeFx(frame(), ham, crash, 1.78).glitch).toBeGreaterThan(0);
   });
 
-  it('bloom pulses with the beat, flash and smear pass through capped', () => {
+  it('bloom swells with the bass, flash and smear pass through capped', () => {
     const calm = computeFx(frame(), neon, null, 1.78).bloomIntensity;
-    const kick = computeFx(frame({ beat: { ...frame().beat, pulse: 1 } }), neon, null, 1.78).bloomIntensity;
+    const kick = computeFx(frame({ audio: { time: 0, rms: 1, bass: 1, mid: 0, treble: 0, onset: false, onsetStrength: 0 } }), neon, null, 1.78).bloomIntensity;
     expect(kick).toBeGreaterThan(calm);
     expect(computeFx(frame({ beat: { ...frame().beat, pulse: 1 } }), ham, null, 1.78).bloomIntensity).toBe(0);
     expect(computeFx(frame({ flash: 1 }), ham, null, 1.78).flash).toBeLessThanOrEqual(0.6);

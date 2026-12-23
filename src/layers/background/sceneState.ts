@@ -1,8 +1,10 @@
 // Scene lifecycle for one song (like the look, CLAUDE.md §4: fixed for the song):
-//   1. until the mood is settled → the neutral scene (calm gradient);
+//   1. as soon as the lyrics are there → the OPENING scene, chosen from what is already known
+//      (genre, words, style kit): the song starts in its own world, not in the same grey gradient
+//      as every other song. Before that (or without a plan) the neutral scene;
 //   2. the first frame the mood is settled (moodSettled, src/plan/mood.ts: locked — the same
 //      rule and the same moment as the look and the camera style) → selectScene() once and
-//      crossfade ~1 s to it. Without audio the MoodEstimator locks on genre + lyrics after
+//      crossfade ~1 s to it — usually the opening scene simply stays (SCENE_KEEP). Without audio the MoodEstimator locks on genre + lyrics after
 //      NO_AUDIO_LOCK_SEC of playback. (Until 8 Dec 2026 the scene also fell back at "song time
 //      ≥ 30 s": a seek to 0:30 chose the scene from 0.2 s of audio, before the mood locked.)
 //   3. the scene never changes again until the track changes (section changes only move its
@@ -199,11 +201,22 @@ export class SceneTimeline {
       justLocked = true;
       this.lockMood = mood;
       this.polarity = this.polarityFor?.(mood) ?? 'dark';
-      if (!this.choice) {
+      if (this.choice && this.early && !this.force && this.pool?.length !== 1) {
+        const next = selectScene(mood, this.seed, { ...this.lyricOpts(), keep: this.choice.id });
+        // the same scene keeps its variation (nothing jumps); another one crossfades in wall time
+        if (next.id !== this.choice.id && !jumped) { this.from = this.choice; this.liveStart = wall; }
+        if (next.id !== this.choice.id) this.choice = next;
+      } else if (!this.choice) {
         this.choice = selectScene(mood, this.seed, this.lyricOpts());
         // a lock discovered right after a seek / track jump needs no visible fade
         this.lockTime = jumped ? -Infinity : time;
       }
+    }
+    // the opening: genre + words already say a lot
+    if (!this.choice && this.kit && mood && !this.moodLocked) {
+      this.choice = selectScene(mood, this.seed, this.lyricOpts());
+      this.early = true;
+      this.lockTime = jumped || this.fresh ? -Infinity : time;
     }
     // a pack with ONE scene has nothing to wait for: it shows from the first frame of the song
     if (!this.choice && this.pool?.length === 1) {

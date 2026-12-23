@@ -6,6 +6,9 @@
 // Reaction: onsets → scratch bursts; back-beats (2 and 4, locked grid only) → a small frame
 // jitter and a very short, dim flash (capped, decays within ~0.1 beat: never a strobe). Only
 // the background is damaged — the lyric layer stays perfectly stable.
+// Story (package 22): a print wearing out. Clean-ish stock at first, more scratches with the song; heat eats
+// in from the edges with age and after the last chorus the film burns through. A hero word is
+// scratched into the emulsion: it lights up round it. The gate jumps on the snare.
 import type { SceneDef } from './types';
 
 const fragment = /* glsl */ `
@@ -69,6 +72,14 @@ vec3 sceneColor(vec2 p) {
   lab = mix(lab, scratchCol, clamp(bright + speckLight * 0.8, 0.0, 1.0) * keep);
   lab.x *= 1.0 - 0.6 * clamp(darkS + speckDark, 0.0, 1.0);
 
+  lab = lightUp(lab, (0.5 + 0.5 * etch) * (0.5 * wordWake(p, 0.3, 0.6) + 0.25 * wordGlow(p, 0.2)));
+  // heat: the edge of the frame browns with age and finally melts
+  float edge = max(abs(s.x) / u_halfSize.x, abs(s.y) / u_halfSize.y) + 0.22 * fbm3(s * 3.0 + u_b.xy * 9.0) + 0.05 * gnoise(s * 14.0 + fr * 0.03);
+  float line0 = 1.12 - 0.12 * AGE - 0.45 * TURN;
+  float burnt = smoothstep(line0 - 0.18, line0, edge);
+  float ember = exp(-pow((edge - line0) / 0.035, 2.0)) * smoothstep(0.15, 0.6, AGE);
+  lab = mix(lab, vec3(max(lab.x, ceilLab().x * 0.55), u_accentLab.yz * 0.7), burnt * 0.7 * smoothstep(0.1, 0.5, AGE));
+  lab = mix(lab, vec3(ceilLab().x, u_accentLab.yz * 1.2), ember * 0.9);
   // flicker + soft vertical light smear (a leak drifting across the gate, stepped)
   float smearX = (hash12(vec2(floor(fr / 9.0), 2.0) + u_b.yx) - 0.5) * 2.0 * u_halfSize.x;
   lab.x += 0.05 * exp(-pow((s.x - smearX) / 0.18, 2.0)) * (1.0 - 0.5 * hold) * (0.3 + 0.7 * textKeepOut(p, 0.04, 0.15));
@@ -80,11 +91,11 @@ vec3 sceneColor(vec2 p) {
 }
 `;
 
-/** back-beat (beats 2 and 4) envelope at a song beat clock: 1 on the beat, gone in ~0.1 beat */
+/** back-beat envelope at a scene beat clock (even numbers = the snare, ../drive.ts): 1 on the beat, gone in ~0.1 beat */
 export function backBeat(beat: number, locked: number): number {
   if (locked < 0.5) return 0;
   const idx = Math.floor(beat);
-  if (((idx % 2) + 2) % 2 === 0) return 0;
+  if (idx % 2 !== 0) return 0;
   return Math.exp(-(beat - idx) * 30);
 }
 
@@ -98,7 +109,7 @@ export const filmGritScene: SceneDef = {
     const bb = backBeat(d.beat, d.beatLocked) * (1 - 0.75 * d.calm);
     return {
       a: [
-        Math.min(1, 0.4 + 0.2 * d.level + 0.5 * d.spark),
+        Math.min(1, 0.12 + 0.55 * d.story.tide + 0.2 * d.story.age + 0.4 * d.spark),
         FILM_FLASH_MAX * bb * (0.6 + 0.4 * d.level),
         0.0018 * (0.6 + 0.4 * v.warp),
         0.6 + 0.4 * v.r[2],

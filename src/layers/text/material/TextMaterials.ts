@@ -36,7 +36,7 @@ import { liveQuality } from '../../../stage/qualityState';
 /** outline-pass looks, per material (troika percentages of the font size; opacity normal / hero) */
 const HALO: Partial<Record<TextMaterialId, { blur: [string, string]; opacity: [number, number] }>> = {
   neon: { blur: ['9%', '15%'], opacity: [0.3, 0.46] },
-  light: { blur: ['20%', '30%'], opacity: [0.05, 0.09] },
+  light: { blur: ['20%', '30%'], opacity: [0.03, 0.045] },
   // the ridge of fog the finger pushed up around the wiped letters
   glass: { blur: ['5%', '7%'], opacity: [0.1, 0.16] },
 };
@@ -111,7 +111,8 @@ export class TextMaterials {
       { paper, kit: kit?.primary ?? null }, ov.textmat,
     );
     this.profile = imperfectionProfile({ kit, sceneId: ov.textmat && ov.textmat !== 'off' ? ov.textmat : link?.id ?? null, paper, forced: ov.imperfect });
-    this.beat = { index: frame.beat.index, locked: frame.beat.locked };
+    // package 22: the type moves with the voice only, so the print's slip is not nudged by the beat
+    this.beat = { index: 0, locked: false };
     this.calm = calmTarget(frame);
     const g = MAT_GLOBALS;
     g.a = materialIndex(this.mix.a);
@@ -130,6 +131,9 @@ export class TextMaterials {
     if (link) {
       g.view[0] = link.view.x; g.view[1] = link.view.y; g.view[2] = link.view.zoom; g.view[3] = link.view.roll;
       g.res[2] = link.ditherCell;
+      const l = link.light;
+      g.key[0] = l.x; g.key[1] = l.y; g.key[2] = Math.min(1, l.k) * (1 - paper); g.key[3] = link.wet;
+      g.keyCol[0] = l.rgb[0]; g.keyCol[1] = l.rgb[1]; g.keyCol[2] = l.rgb[2];
     }
     if (vp) { g.res[0] = vp.pxWidth * vp.pixelRatio; g.res[1] = vp.pxHeight * vp.pixelRatio; }
     if (g.res[2] <= 0 && materialWeight(this.mix, 'dither') > 0) g.res[2] = 1 / 125;

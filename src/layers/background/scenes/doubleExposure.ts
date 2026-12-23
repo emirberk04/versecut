@@ -14,6 +14,9 @@
 // line wider than the section's first can never put the silhouette behind words.
 // Shape: seeded, or picked by the song's motif concept (selectScene.varyScene: mind / dream /
 // heart → head, words / break → hand, fall / light → tree, cold / sky / run → mountain).
+// Story (package 22): a person and a place. The land inside the silhouette moves through the hours of a day;
+// after the last chorus the outline opens and the land fills the frame. A hero word is sunlight on
+// that land.
 import { placeBeside, sideAwayFrom } from '../textBox';
 import type { SceneDef } from './types';
 
@@ -84,7 +87,7 @@ vec3 sceneColor(vec2 p) {
   vec2 centre = vec2(u_a.y, -0.04);
   float sc = u_a.w;
   vec2 q = (p - centre) / sc;
-  float d = silhouette(q, u_a.x, -side) * sc;
+  float d = silhouette(q, u_a.x, -side) * sc - 2.4 * TURN * TURN;
   float keep = textKeepOut(p, 0.05, 0.04);
   float inside = (1.0 - aastep(0.0, d)) * keep;
 
@@ -94,10 +97,13 @@ vec3 sceneColor(vec2 p) {
 
   // fill: wipe from the verse landscape to the chorus sky (bottom → top as it warms)
   vec2 lc = (p - centre) / 0.9;
-  float wipeY = mix(-0.75, 0.75, u_a.z);
+  float wipeY = mix(-0.75, 0.75, max(u_a.z, TURN));
   float vVerse = landscape(lc, 0.0);
   float vChorus = landscape(lc, 1.0);
   float v = mix(vVerse, vChorus, 1.0 - aastep(wipeY, lc.y));
+  // the hours: the light on the land leans from low left to low right as the song goes on
+  v *= (0.62 + 0.5 * smoothstep(-0.9, 0.7, lc.x * cos(3.14159 * AGE) + lc.y * 0.5)) * (0.75 + 0.3 * TIDE);
+  v = clamp(v + 0.35 * wordGlow(p, 0.25) + 0.45 * wordWake(p, 0.4, 1.2), 0.0, 1.0);
   // duotone: deep shadow ink → light ink (glow, or accent in the chorus)
   vec3 darkInk = vec3(max(0.03, gL - 0.08), u_deepLab.yz * 1.2);
   vec3 lightSrc = mix(u_glowLab, u_accentLab, 0.4 * u_warm);

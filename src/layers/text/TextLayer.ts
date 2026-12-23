@@ -76,7 +76,7 @@ import { Drip } from './material/drip';
 import { getSceneLink, type SceneLink } from '../shared/sceneLink';
 import type { DirectorFrame, DirectorLine, DirectorWord, LyricWord, Plan, PlanLine } from '../../core/types';
 import { getMotionOverrides } from '../../debug/overrides';
-import { mixSeed } from '../../plan/PlanBuilder';
+import { mixSeed, recallScale } from '../../plan/PlanBuilder';
 import { rng } from '../../plan/seed';
 import { payoffImpact } from '../../plan/payoff';
 import { planCameraMode } from '../shared/cameraMode';
@@ -123,6 +123,7 @@ import { measureFont } from './fontMetrics';
 import { planStyle } from '../../plan/profile';
 import { liveComfort } from '../../stage/comfort';
 import { mirrorLayout, scaleLayout } from './layouts/scale';
+import { separateWords } from './layouts/separate';
 import { ensureFontCoverage } from './fontCoverage';
 import { canSplitLetters, isRtlLine } from '../../core/text/script';
 import { applyCase, renderableText, uniqueChars } from './fonts';
@@ -339,8 +340,9 @@ const PAYOFF_PUNCH_SCALE = 0.2;
 const PAYOFF_PUNCH_TAU = 0.2;
 
 /** LayoutWord.ink from troika's visible bounds (the mesh sits on its baseline). */
-function inkOf(b: readonly number[] | undefined, k: number): { ink?: [number, number] } {
-  return b && Number.isFinite(b[1]) && Number.isFinite(b[3]) && b[3] > b[1] ? { ink: [b[1] * k, b[3] * k] } : {};
+function inkOf(b: readonly number[] | undefined, k: number): { ink?: [number, number]; inkX?: [number, number] } {
+  if (!b || !b.every(Number.isFinite) || b[3] <= b[1]) return {};
+  return { ink: [b[1] * k, b[3] * k], ...(b[2] > b[0] ? { inkX: [b[0] * k, b[2] * k] as [number, number] } : {}) };
 }
 
 export class TextLayer implements Layer {
@@ -352,7 +354,7 @@ export class TextLayer implements Layer {
   private plan: Plan | null = null;
   /** held-word variant per word (decided once), and the last one chosen (repetition penalty) */
   private heldChoices = new Map<string, HeldVariant>();
-  private lastHeld: HeldVariant | null = null;
+  private lastHeld: HeldVariant[] = [];
   /** Stage 6: the song's type system; lines are built once the metrics of all its faces are known */
   private system: TypeSystem | null = null;
   private metricsByUrl = new Map<string, LayoutFontMetrics>();
@@ -437,7 +439,7 @@ export class TextLayer implements Layer {
     this.staleViews = false;
     this.clearViews();
     this.heldChoices.clear();
-    this.lastHeld = null;
+    this.lastHeld = [];
     this.plan = plan;
     this.mats.setPlan(plan);
     this.system = null;
@@ -640,6 +642,7 @@ export class TextLayer implements Layer {
     // Package 1B: the opening / end title card (never while a line is on screen)
     // package 2A: … and its quiet return as an instrumental moment
     const moment = this.coverStore?.momentAt(frame);
+    if (this.card) this.card.noEnd = this.sceneLink?.finale ?? false;
     this.card?.update(frame, { title: this.colorHero, text: this.colorText }, moment?.kind === 'title' ? moment : null);
     // next-line preview: the upcoming line, faint, in its final composition (./ghost.ts)
     this.ghostOnly = null;
@@ -1011,7 +1014,7 @@ export class TextLayer implements Layer {
       ...(pl.titleDrop ? { keyWords: pl.titleDrop.keyWords } : pl.signature ? { keyWords: pl.signature.keyWords } : {}),
     };
     // package 6A: the comfort text size scales the layout, never past the screen (layouts/scale.ts)
-    const placed = scaleLayout(layout.place(layoutInput), layoutInput, liveComfort.textScale);
+    const placed = scaleLayout(separateWords(layout.place(layoutInput), layoutInput), layoutInput, liveComfort.textScale * recallScale(pl.recall));
     // Arabic and Hebrew read right to left: the same composition, mirrored
     if (isRtlLine(view.words.map((w) => w.mesh.text).join(' '))) mirrorLayout(placed);
     if (free) {
@@ -1082,20 +1085,33 @@ export class TextLayer implements Layer {
     if (!sizes.length) return out;
     const cap = Math.max(m.capHeight, 0.01);
     const size = Math.max(sizes[Math.floor(sizes.length / 2)] * 0.42, 26 / cap / 1.6);
-    // the lead box (rotation ignored: the adlib only needs to stay clear of it)
+    // the lead box 
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z = 0;
     const atEnd = adl[0] > lead[lead.length - 1];
     const anchorWi = atEnd ? lead[lead.length - 1] : lead[0];
     const camLed = mode !== 'static';
-    for (const wi of camLed ? [anchorWi] : lead) {
+    const inks: [number, number, number, number][] = [];
+    for (const wi of lead) {
       const p = out[wi];
       if (!p) continue;
       const w = view.words[wi];
       const wEm = (w.target.width * w.reserve * w.sizeFactor) / em;
       const l = p.x - (p.anchor?.x ?? 0.5) * wEm * p.fontSize;
       const b = p.y - (p.anchor?.y ?? 0.5) * cap * p.fontSize;
+      // the word's real ink at its own angle: a script "d" dives far below the primary's descender
+      const k = w.sizeFactor / em;
+      const ink = inkOf(w.mesh.textRenderInfo?.visibleBounds, k);
+      const lo = Math.min(m.descender, ink.ink?.[0] ?? 0) * p.fontSize, hi = Math.max(m.ascender, ink.ink?.[1] ?? 0) * p.fontSize;
+      const c = Math.cos(p.rotation ?? 0), sn = Math.sin(p.rotation ?? 0);
+      const r: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity];
+      for (const dx of [l - p.x, l - p.x + wEm * p.fontSize]) for (const dy of [b - p.y + lo, b - p.y + hi]) {
+        const x = p.x + dx * c - dy * sn, y = p.y + dx * sn + dy * c;
+        r[0] = Math.min(r[0], x); r[1] = Math.min(r[1], y); r[2] = Math.max(r[2], x); r[3] = Math.max(r[3], y);
+      }
+      inks.push(r);
+      if (camLed && wi !== anchorWi) continue;
       x0 = Math.min(x0, l); x1 = Math.max(x1, l + wEm * p.fontSize);
-      y0 = Math.min(y0, b + m.descender * p.fontSize); y1 = Math.max(y1, b + m.ascender * p.fontSize);
+      y0 = Math.min(y0, r[1]); y1 = Math.max(y1, r[3]);
       z = p.z ?? 0;
     }
     for (const wi of adl) view.words[wi].adlibAnchor = anchorWi;
@@ -1106,6 +1122,12 @@ export class TextLayer implements Layer {
     let base = y0 - pad - cap * size;
     if (base + m.descender * size < -H / 2 + 0.05 * H) base = y1 + pad - m.descender * size;
     let x = Math.min(W / 2 - 0.04 * W - rowW, Math.max(-W / 2 + 0.04 * W, x1 - rowW));
+    // on a camera-led line it hangs on one word: keep going down until it clears the others too
+    for (let it = 0; it < inks.length; it++) {
+      const hit = inks.filter((r) => r[0] < x + rowW && r[2] > x && r[1] < base + (cap + 0.1) * size && r[3] > base + m.descender * size);
+      if (!hit.length) break;
+      base = Math.min(...hit.map((r) => r[1])) - pad - cap * size;
+    }
     adl.forEach((wi, k) => {
       out[wi] = { x, y: base, z, fontSize: size, anchor: { x: 0, y: 0 }, opacity: 0.72 };
       x += widths[k] + m.space * size;
@@ -1408,11 +1430,10 @@ export class TextLayer implements Layer {
   private montageNow(frame: DirectorFrame): number {
     const p = frame.music?.payoff;
     const plan = this.plan;
-    const fam = plan?.styleKit?.primary;
     if (!plan || !p || p.phase !== 'anticipate' || p.strength < MONTAGE.strength || frame.cameraLanguage === 'ballad' || planStyle(plan).calm) return 0;
     const forced = getMotionOverrides().transition === 'quick-cut-montage';
-    if (fam !== 'kinetic' && fam !== 'raw' && fam !== 'neon' && !forced) return 0;
-    if (!forced && (frame.music?.build ?? 0) < MONTAGE.build && (frame.music?.silence ?? 0) < 0.5) return 0;
+    // only on request (user, 22 Dec 2026: no words coming and going while nobody sings)
+    if (!forced) return 0;
     if ((frame.blackout ?? 0) > 0) return 0;
     const beat = frame.beat.beatSec;
     // only when everything on screen has been sung: the last line is cut away, not interrupted
@@ -1806,9 +1827,10 @@ export class TextLayer implements Layer {
       text: w.target.text, strength: v.strength, durSec: v.end - v.start,
       energy: frame.mood?.energy ?? 0.5, isLastWord: w.target.index === w.target.count - 1,
       seed: mixSeed(seed, 0x4e1d), prev: this.lastHeld,
+      early: v.knownAtProgress <= 0.03, kit: this.plan?.styleKit,
     });
     this.heldChoices.set(key, choice);
-    this.lastHeld = choice;
+    this.lastHeld = [choice, ...this.lastHeld].slice(0, 3);
     visualInfo.held = choice;
     return choice;
   }

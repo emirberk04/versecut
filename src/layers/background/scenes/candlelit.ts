@@ -13,6 +13,9 @@
 // level), warmth lengthens the flames; bass only leans the draught. Seek-safe, no state.
 // Colour: the light is the cover's accent / glow leaned well towards the colour of a
 // flame (a blue candle reads as a screen, and half way between the two is grey); the hall is the cover's deep.
+// Story (package 22): a vigil. The candles burn down all song long; a few are lit in the first verse, all of
+// them in the chorus, and at the end they go out one after the other. The voice is breath: the
+// flames lean away from the word being sung and flare after a hero word.
 import type { SceneDef } from './types';
 
 export const CANDLES_SHARP = 7;
@@ -25,7 +28,8 @@ float cdNoise(float i, float t) { return gnoise(vec2(i * 7.3 + u_b.x * 31.0, t))
 // how well candle i (of n) burns at this level: its own threshold, a slow swell
 float cdLit(float i, float n) {
   float k = fract(i * 0.618034 + u_b.y) * 0.92;
-  return smoothstep(k - 0.02, k + 0.1, u_a.x + 0.06) * (0.93 + 0.14 * cdNoise(i, u_time * 0.8));
+  float open = (u_a.x + 0.06) * (1.0 - 0.6 * TURN);
+  return smoothstep(k - 0.02, k + 0.1, open) * (0.93 + 0.14 * cdNoise(i, u_time * 0.8));
 }
 // flame in its own box: q.y 0 at the wick … 1 at the tip. x body, y hot core, z the veil round it
 vec3 cdFlame(vec2 q, float soft) {
@@ -82,9 +86,14 @@ vec3 sceneColor(vec2 p) {
     // gaps of unequal width, taller ones towards the edges of the frame
     float u = (i + 0.5 + (h.x - 0.5) * 0.75) / ${CANDLES_SHARP.toFixed(1)} * 2.0 - 1.0;
     vec2 c = vec2(u * halfS.x * 1.02, line - 0.075 + 0.1 * u * u + 0.05 * (h.y - 0.5));
+    c.y -= 0.085 * AGE * (0.6 + 0.8 * h.x);
     c.x = nearCopy(c.x, P);
     float H = u_a.y * sc * (0.35 + 0.65 * L) * (1.0 + 0.1 * cdNoise(i + 40.0, u_time * 0.9));
     float sway = (cdNoise(i + 60.0, u_time * 0.45) + 0.5 * cdNoise(u * 1.5 + 80.0, u_time * 0.3)) * (0.2 + 0.25 * u_a.w);
+    // the breath of the singer
+    vec2 wv = c - wordAt(0);
+    sway += u_words[0].w * 0.85 * clamp(wv.x * 9.0, -1.0, 1.0) * exp(-dot(wv, wv) * 2.4);
+    H *= 1.0 + 0.22 * wordHit();
     vec2 q = (p - c) / H;
     q.x += sway * q.y * max(q.y, 0.0) * 0.55;
     q.x /= 0.62;
@@ -108,7 +117,7 @@ vec3 sceneColor(vec2 p) {
     stem = max(stem, in1);
     wick = max(wick, (1.0 - smoothstep(0.0, px, abs(bx) - 0.0014)) * step(c.y - 0.014, p.y) * step(p.y, c.y + 0.14 * H));
   }
-  lit *= 0.3;
+  lit *= 0.3 * (1.0 + 0.25 * wordHit() + 0.12 * u_bass);
 
   // ---- the hall: plaster, an arch whose reveal catches the light, a ceiling nobody sees
   float plaster = fbm5(p * vec2(3.1, 2.6) + u_b.xy * 9.0);
@@ -144,6 +153,7 @@ export const candlelitScene: SceneDef = {
   meta: {
     id: 'candlelit', label: 'Mum ışığı', mood: 'balad, soul, gospel, klasik, karanlık rap; loş, yakın, ağır', resolution: 0.65, rtMax: 2100, fog: 0.15,
     upright: true, families: ['cinematic', 'raw'],
+    light: (d, p) => [0, p.a[2], 0.45 + 0.5 * d.story.tide * (1 - d.story.turn)],
   },
   fragment,
   params(d, v) {
@@ -152,7 +162,7 @@ export const candlelitScene: SceneDef = {
     const line = Math.max(-0.4, Math.min(-0.24, below));
     const open = Math.max(0, Math.min(1, (d.level - 0.3) / 0.65));
     return {
-      a: [0.4 + 0.6 * open, 0.115 + 0.025 * d.warm, line, Math.min(1, 0.35 + 0.65 * d.bass)],
+      a: [Math.min(1, 0.2 + 0.25 * open + 0.6 * d.story.tide), 0.115 + 0.025 * d.warm, line, Math.min(1, 0.35 + 0.65 * d.bass)],
       b: [v.r[0], v.r[1], (v.r[2] - 0.5) * 0.7, d.warm],
     };
   },

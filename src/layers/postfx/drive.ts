@@ -103,7 +103,7 @@ export function computeFx(
   const bass = frame.audio?.bass ?? 0;
 
   out.bloomIntensity = look.bloom > 0 || look.bloomPulse > 0
-    ? look.bloom + look.bloomPulse * (0.6 * frame.beat.pulse + 0.4 * bass) + 0.5 * look.bloom * frame.flash
+    ? look.bloom + look.bloomPulse * bass + 0.5 * look.bloom * frame.flash
     : 0;
   out.bloomThreshold = look.bloomThreshold;
 
@@ -132,7 +132,7 @@ export function computeFx(
   out.grainSize = look.grainSize;
   out.vignette = look.vignette;
   out.defocus = Math.min(1, Math.max(0, motion?.defocus ?? 0));
-  out.mist = Math.min(1, look.mist * (1 + 0.15 * frame.beat.pulse));
+  out.mist = Math.min(1, look.mist * (1 + 0.15 * bass));
   out.scanlines = look.scanlines;
   out.scanlineSize = look.scanlineSize;
   out.leak = Math.min(1, look.leak * (0.85 + 0.3 * bass));

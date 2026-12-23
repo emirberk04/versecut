@@ -9,8 +9,10 @@
 // The plan: streets on a slightly turned grid; double-height bands hold either two rows of plots
 // or one row of tall ones, every band is split twice at seeded places, so no two plots match.
 // Colours: five flat inks from the cover (deep, mid, accent, glow and the accent turned 0.9 rad),
-// all under the ceiling; the word takes the ink furthest from its plot. Plots under the lyric
-// are painted out to the street tone (whole plots — a map is edited plot by plot).
+// all under the ceiling; the word takes the ink furthest from its plot. Nothing is
+// painted out behind the lyric (package 13): every ink is under the ceiling.
+// Story (package 22): a city through a night. A few lit blocks in the first verse, the whole town in the chorus;
+// they go out again at the end. The blocks round the word being sung light up, plot by plot.
 import type { SceneDef } from './types';
 import { sectionState } from './titleList';
 import { buildWordMapTexture, prepareWordMap } from './wordMapText';
@@ -87,8 +89,10 @@ vec3 sceneColor(vec2 p) {
   vec3 lab = mix(col, wcol, glyph);
   // plots under the lyric are painted out (decided per plot, at its centre)
   vec2 pc = rot2((bmin + 0.5 * bsz) - vec2(hash12(vec2(row, 9.9)) * seg, 0.0) - vec2(u_b.z * 0.011, u_b.z * 0.004) - u_b.xy * 7.0, -u_a.w);
-  float gone = (1.0 - smoothstep(-0.03, 0.02, textBoxSdf(pc, 0.02))) * u_text;
-  lab = mix(lab, vec3(gL + 0.035, street.yz), gone);
+  float awake = smoothstep(-0.03, 0.05, (0.2 + 0.25 * AGE + 0.9 * TIDE) * (1.0 - 0.85 * TURN) - hash12(pid + 71.0));
+  float said = clamp(0.9 * wordGlow(pc, 0.12) + 1.1 * wordRings(pc, 0.6, 0.09), 0.0, 1.0);
+  lab = mix(mix(vec3(gL + 0.035, street.yz), lab, 0.28), lab, max(awake, said));
+  lab = mix(lab, mix(mapInk(2.0, top, gL), vec3(gL, u_deepLab.yz), glyph), said * 0.85);
   lab = mix(street, lab, plot);
   return oklabToLinear(lab);
 }

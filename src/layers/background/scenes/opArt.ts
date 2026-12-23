@@ -8,6 +8,9 @@
 // fade to their average tone before they get too dense to resolve, so a zoom never shimmers.
 // Bass advances the phase (the field "breathes" inwards); the chorus raises the contrast a
 // little. A dark, calm disc sits behind the lyric (low contrast there).
+// Story (package 22): a trance. Low contrast and slow in the verse, full black and white pull in the chorus,
+// almost still in the bridge; it lets go at the end. The kick pushes the rings, and every hero word
+// is a stone dropped into the lines: they bend as the wave passes.
 import type { SceneDef } from './types';
 
 const fragment = /* glsl */ `
@@ -38,7 +41,7 @@ vec3 sceneColor(vec2 p) {
   vec2 c = 0.06 * vec2(sin(t * 0.21 + u_b.x * 6.28), cos(t * 0.17 + u_b.y * 6.28));
   vec2 q = rot2(p - c, t * 0.12);
   float th = atan(q.y, q.x);
-  float phase = t * 0.35 + 0.35 * u_bass;
+  float phase = t * 0.35 + 0.22 * u_pulse - 1.1 * wordRings(p, 0.45, 0.11) - 0.4 * wordGlow(p, 0.2);
   float f = field(q, th, t) - phase;
   // width of one RT pixel in field units; the spiral's atan seam is avoided by taking the
   // smaller derivative of the field and of a copy whose seam is on the other side
@@ -57,7 +60,7 @@ vec3 sceneColor(vec2 p) {
   vec3 B = capL(mix(u_midLab, u_accentLab, 0.2 + 0.35 * u_warm), 1.0);
   // user (8 Dec 2026): no calm patch behind the lyric — the field stays even; the lines are
   // kept under the ceiling, which is what the lyric's contrast is measured against
-  float contrast = u_a.w;
+  float contrast = u_a.w * (0.55 + 0.45 * smoothstep(0.0, 0.6, TIDE)) * (1.0 - 0.45 * TURN) * (1.0 + 0.12 * u_bass);
   vec3 lab = mix(A, mix(A, B, contrast), line);
   // Stage 6D, light paper: Riley's own polarity — near-black (deep-hued) lines on white stock;
   // the calm disc behind the lyric fades the lines to the paper floor
